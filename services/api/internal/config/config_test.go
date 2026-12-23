@@ -21,7 +21,7 @@ func TestProductionRejectsInsecureSettings(t *testing.T) {
 	t.Setenv("CORS_ORIGINS", "http://clutch.example")
 	_, err := Load()
 	require.Error(t, err)
-	for _, want := range []string{"ENGINE_URL debe usar https", "ENGINE_TOKEN", "sslmode", "CORS_ORIGINS"} {
+	for _, want := range []string{"ENGINE_URL debe usar https", "ENGINE_TOKEN", "sslmode", "CORS_ORIGINS", "JWT_PRIVATE_KEY"} {
 		assert.Contains(t, err.Error(), want)
 	}
 
@@ -29,6 +29,7 @@ func TestProductionRejectsInsecureSettings(t *testing.T) {
 	t.Setenv("ENGINE_TOKEN", "0123456789abcdef0123456789abcdef")
 	t.Setenv("DATABASE_URL", "postgres://u:p@db/clutch?sslmode=require")
 	t.Setenv("CORS_ORIGINS", "https://clutch.example")
+	t.Setenv("JWT_PRIVATE_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 	_, err = Load()
 	require.NoError(t, err)
 }

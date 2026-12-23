@@ -12,8 +12,10 @@ import (
 	"time"
 
 	api "github.com/lfposadac/clutch/services/api"
+	"github.com/lfposadac/clutch/services/api/internal/adapters/crypto"
 	"github.com/lfposadac/clutch/services/api/internal/adapters/httpapi"
 	"github.com/lfposadac/clutch/services/api/internal/adapters/postgres"
+	"github.com/lfposadac/clutch/services/api/internal/app"
 	"github.com/lfposadac/clutch/services/api/internal/config"
 )
 
@@ -42,9 +44,20 @@ func run(log *slog.Logger) error {
 		return err
 	}
 
+	jwt, generated, err := crypto.NewJWT(cfg.JWTPrivateKey, cfg.AccessTTL)
+	if err != nil {
+		return err
+	}
+	if generated {
+		log.Warn("JWT_PRIVATE_KEY vacía: clave temporal; las sesiones no sobreviven un reinicio")
+	}
+	auth := &app.Auth{Users: postgres.Users{DB: pool}, Refresh: postgres.RefreshTokens{DB: pool},
+		Hasher: crypto.DefaultArgon2id(), Tokens: jwt, Now: time.Now, RefreshTTL: cfg.RefreshTTL}
+
 	srv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           httpapi.New(httpapi.Deps{Log: log, DB: pool, Spec: api.Spec, CORSOrigins: cfg.CORSOrigins}),
+		Addr: cfg.Addr,
+		Handler: httpapi.New(httpapi.Deps{Log: log, DB: pool, Spec: api.Spec, CORSOrigins: cfg.CORSOrigins,
+			Auth: auth, Tokens: jwt}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

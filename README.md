@@ -7,7 +7,7 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 | Pieza | Lenguaje | Estado |
 | --- | --- | --- |
 | Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
-| API (`services/api`) | Go | Esqueleto: salud, contrato OpenAPI, Swagger UI en `/docs`, migraciones |
+| API (`services/api`) | Go | Cuentas y sesiones; contrato OpenAPI con Swagger UI en `/docs` |
 | Consola de organizadores (`apps/web`) | React + TypeScript | Pendiente |
 | App de jugadores (`apps/mobile`) | Flutter | Pendiente |
 
