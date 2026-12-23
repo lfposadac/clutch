@@ -5,6 +5,7 @@ package integration
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -50,7 +51,8 @@ func setup(t *testing.T) *env {
 	require.NoError(t, err)
 	auth := &app.Auth{Users: postgres.Users{DB: pool}, Refresh: postgres.RefreshTokens{DB: pool},
 		Hasher: crypto.Argon2id{Memory: 1024, Time: 1, Threads: 1}, Tokens: jwt, Now: time.Now, RefreshTTL: time.Hour}
-	h := httpapi.New(httpapi.Deps{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), DB: pool, Spec: api.Spec, Auth: auth, Tokens: jwt})
+	h := httpapi.New(httpapi.Deps{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), DB: pool, Spec: api.Spec, Auth: auth, Tokens: jwt,
+		Organizing: &app.Organizing{Orgs: postgres.Orgs{DB: pool}, Tournaments: postgres.Tournaments{DB: pool}, Now: time.Now}})
 	n := seq.Add(1) + time.Now().UnixNano()%1000*1000
 	return &env{t: t, h: h, pool: pool, ip: fmt.Sprintf("10.%d.%d.%d", n/65536%256, n/256%256, n%256)}
 }
@@ -96,8 +98,10 @@ const pw = "una clave de prueba larga"
 
 // player registra una cuenta nueva y devuelve su sesión.
 func (e *env) player(handle string) map[string]any {
-	n := seq.Add(1)
+	tag := rand.Text()[:10] // único entre ejecuciones: la base de pruebas persiste
 	return e.expect(e.do("POST", "/v1/auth/register", "", map[string]any{
-		"email": fmt.Sprintf("%s%d-%d@clutch.test", handle, n, time.Now().UnixNano()), "handle": fmt.Sprintf("%s%d", handle, n%100000), "password": pw,
+		"email": fmt.Sprintf("%s-%s@clutch.test", handle, tag), "handle": handle + "_" + tag, "password": pw,
 	}), 201).obj()
 }
+
+func jsonUnmarshal(b []byte, v any) error { return json.Unmarshal(b, v) }

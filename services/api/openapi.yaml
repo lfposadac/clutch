@@ -17,6 +17,14 @@ tags:
     description: >-
       Registro, inicio de sesión y sesiones. Access token JWT (EdDSA) de 15 minutos y refresh
       token rotativo de un solo uso: presentar uno ya usado revoca toda la sesión.
+  - name: organizaciones
+    description: >-
+      Organizaciones y sus miembros (dueño, admin, staff). Quien no es miembro recibe 404 en
+      los recursos de una organización: no se revela que existen.
+  - name: torneos
+    description: >-
+      Torneos y sus estados (borrador → inscripciones → check-in → en juego → terminado, o
+      cancelado). Los borradores solo los ve la organización.
 security:
   - bearer: []
 paths:
@@ -86,6 +94,140 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
         "401": { $ref: "#/components/responses/Problem" }
+  /v1/orgs:
+    get:
+      tags: [organizaciones]
+      operationId: myOrgs
+      summary: Organizaciones de la sesión con su rol
+      responses:
+        "200":
+          description: Organizaciones
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Organization" } }
+        "401": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [organizaciones]
+      operationId: createOrg
+      summary: Crea una organización; quien la crea queda como dueño
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 3, maxLength: 60 }
+      responses:
+        "201":
+          description: Creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/members:
+    parameters: [{ $ref: "#/components/parameters/Org" }]
+    post:
+      tags: [organizaciones]
+      operationId: addMember
+      summary: Agrega o cambia el rol de un jugador por su alias
+      description: Admin o dueño. Solo un dueño nombra a otro dueño.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle, role]
+              additionalProperties: false
+              properties:
+                handle: { type: string }
+                role: { $ref: "#/components/schemas/Role" }
+      responses:
+        "204": { description: Hecho }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/tournaments:
+    parameters: [{ $ref: "#/components/parameters/Org" }]
+    get:
+      tags: [torneos]
+      operationId: orgTournaments
+      summary: Todos los torneos de la organización, borradores incluidos
+      responses:
+        "200": { $ref: "#/components/responses/TournamentList" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [torneos]
+      operationId: createTournament
+      summary: Crea un torneo en borrador (staff o más)
+      requestBody: { $ref: "#/components/requestBodies/Tournament" }
+      responses:
+        "201": { $ref: "#/components/responses/Tournament" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments:
+    get:
+      tags: [torneos]
+      operationId: publicTournaments
+      summary: Torneos públicos (sin borradores), por fecha de inicio
+      security: []
+      parameters:
+        - { name: game, in: query, schema: { $ref: "#/components/schemas/Game" } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/TournamentStatus" } }
+        - { name: region, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200": { $ref: "#/components/responses/TournamentList" }
+  /v1/tournaments/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [torneos]
+      operationId: getTournament
+      summary: Un torneo. Los borradores solo con sesión de un miembro.
+      security: [{}, { bearer: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Tournament" }
+        "404": { $ref: "#/components/responses/Problem" }
+    patch:
+      tags: [torneos]
+      operationId: updateTournament
+      summary: Reemplaza los datos del torneo (solo en borrador o inscripciones)
+      requestBody: { $ref: "#/components/requestBodies/Tournament" }
+      responses:
+        "200": { $ref: "#/components/responses/Tournament" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/status:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [torneos]
+      operationId: changeTournamentStatus
+      summary: Cambia el estado a mano
+      description: >-
+        Permitidos: borrador → inscripciones, inscripciones ⇄ check-in, y cancelar antes de
+        arrancar. "En juego" y "terminado" los fija el sistema.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              additionalProperties: false
+              properties:
+                status: { $ref: "#/components/schemas/TournamentStatus" }
+      responses:
+        "200": { $ref: "#/components/responses/Tournament" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /healthz:
     get:
       tags: [sistema]
@@ -134,12 +276,28 @@ paths:
           content:
             text/html: {}
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Org:
+      name: org
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
   requestBodies:
+    Tournament:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/TournamentInput" }
     Refresh:
       required: true
       content:
@@ -151,6 +309,16 @@ components:
             properties:
               refresh_token: { type: string }
   responses:
+    Tournament:
+      description: Torneo
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Tournament" }
+    TournamentList:
+      description: Torneos
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/Tournament" } }
     Session:
       description: Sesión nueva
       content:
@@ -162,6 +330,59 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
   schemas:
+    Role:
+      type: string
+      enum: [owner, admin, staff]
+    Organization:
+      type: object
+      required: [id, name, slug, role, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        created_at: { type: string, format: date-time }
+    Game:
+      type: string
+      enum: [valorant, league_of_legends, counter_strike_2, dota_2, free_fire, fortnite, ea_sports_fc, rocket_league, street_fighter_6, other]
+    Format:
+      type: string
+      enum: [single_elimination, double_elimination, round_robin]
+    TournamentStatus:
+      type: string
+      enum: [draft, registration, check_in, in_progress, completed, cancelled]
+    TournamentInput:
+      type: object
+      required: [name, game, format, region, max_players, starts_at]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 3, maxLength: 80 }
+        game: { $ref: "#/components/schemas/Game" }
+        format: { $ref: "#/components/schemas/Format" }
+        region:
+          type: string
+          description: Código de país ISO 3166-1 o latam
+          enum: [latam, co, mx, ar, cl, pe, ec, ve, uy, py, bo, cr, pa, gt, do, br]
+        rules: { type: string, maxLength: 5000 }
+        max_players: { type: integer, minimum: 2, maximum: 256, description: Hasta 32 en liga; mínimo 3 en eliminación doble }
+        starts_at: { type: string, format: date-time }
+    Tournament:
+      type: object
+      required: [id, org_id, org_name, name, game, format, status, region, rules, max_players, registered, starts_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        org_id: { type: string, format: uuid }
+        org_name: { type: string }
+        name: { type: string }
+        game: { $ref: "#/components/schemas/Game" }
+        format: { $ref: "#/components/schemas/Format" }
+        status: { $ref: "#/components/schemas/TournamentStatus" }
+        region: { type: string }
+        rules: { type: string }
+        max_players: { type: integer }
+        registered: { type: integer }
+        starts_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
     RegisterRequest:
       type: object
       required: [email, handle, password]
