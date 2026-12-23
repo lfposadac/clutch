@@ -7,6 +7,8 @@ import { useI18n } from './i18n'
 
 const AuthPage = lazy(() => import('./features/auth/AuthPage'))
 const OrgsPage = lazy(() => import('./features/orgs/OrgsPage'))
+const OrgPage = lazy(() => import('./features/orgs/OrgPage'))
+const TournamentPage = lazy(() => import('./features/tournaments/TournamentPage'))
 
 function Private() {
   return useSignedIn() ? <Layout /> : <Navigate to="/login" replace />
@@ -27,6 +29,8 @@ export default function App() {
           <Route element={<Private />}>
             <Route index element={<Navigate to="/orgs" replace />} />
             <Route path="/orgs" element={<OrgsPage />} />
+            <Route path="/orgs/:org" element={<OrgPage />} />
+            <Route path="/tournaments/:id" element={<TournamentPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
