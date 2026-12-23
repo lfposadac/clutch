@@ -51,8 +51,9 @@ func setup(t *testing.T) *env {
 	require.NoError(t, err)
 	auth := &app.Auth{Users: postgres.Users{DB: pool}, Refresh: postgres.RefreshTokens{DB: pool},
 		Hasher: crypto.Argon2id{Memory: 1024, Time: 1, Threads: 1}, Tokens: jwt, Now: time.Now, RefreshTTL: time.Hour}
+	organizing := &app.Organizing{Orgs: postgres.Orgs{DB: pool}, Tournaments: postgres.Tournaments{DB: pool}, Now: time.Now}
 	h := httpapi.New(httpapi.Deps{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), DB: pool, Spec: api.Spec, Auth: auth, Tokens: jwt,
-		Organizing: &app.Organizing{Orgs: postgres.Orgs{DB: pool}, Tournaments: postgres.Tournaments{DB: pool}, Now: time.Now}})
+		Organizing: organizing, Registering: &app.Registering{Organizing: organizing, Registrations: postgres.Registrations{DB: pool}}})
 	n := seq.Add(1) + time.Now().UnixNano()%1000*1000
 	return &env{t: t, h: h, pool: pool, ip: fmt.Sprintf("10.%d.%d.%d", n/65536%256, n/256%256, n%256)}
 }
@@ -99,6 +100,10 @@ const pw = "una clave de prueba larga"
 // player registra una cuenta nueva y devuelve su sesión.
 func (e *env) player(handle string) map[string]any {
 	tag := rand.Text()[:10] // único entre ejecuciones: la base de pruebas persiste
+	// Cada cuenta desde otra IP: el límite de registros por IP es parte de lo que se prueba aparte.
+	ip := e.ip
+	e.ip = fmt.Sprintf("10.200.%d.%d", seq.Add(1)%256, len(tag)+int(tag[0]))
+	defer func() { e.ip = ip }()
 	return e.expect(e.do("POST", "/v1/auth/register", "", map[string]any{
 		"email": fmt.Sprintf("%s-%s@clutch.test", handle, tag), "handle": handle + "_" + tag, "password": pw,
 	}), 201).obj()

@@ -65,9 +65,8 @@ func (r Orgs) AddMember(ctx context.Context, orgID, handle string, role domain.R
 // Tournaments implementa app.Tournaments.
 type Tournaments struct{ DB *pgxpool.Pool }
 
-// La cuenta de inscritos llega con el PR de inscripciones; mientras tanto es 0.
 const tournamentCols = `t.id, t.org_id, o.name, t.name, t.game, t.format, t.status, t.region, t.rules,
-	t.max_players, 0, t.starts_at, t.created_at`
+	t.max_players, (SELECT count(*) FROM registrations rg WHERE rg.tournament_id=t.id), t.starts_at, t.created_at`
 
 const tournamentFrom = ` FROM tournaments t JOIN organizations o ON o.id=t.org_id `
 
