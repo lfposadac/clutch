@@ -6,7 +6,7 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 
 | Pieza | Lenguaje | Estado |
 | --- | --- | --- |
-| Motor de brackets (`services/engine`) | Rust | Próximo PR |
+| Motor de brackets (`services/engine`) | Rust | Librería lista: eliminación simple y doble, liga y tabla |
 | API (`services/api`) | Go | Pendiente |
 | Consola de organizadores (`apps/web`) | React + TypeScript | Pendiente |
 | App de jugadores (`apps/mobile`) | Flutter | Pendiente |

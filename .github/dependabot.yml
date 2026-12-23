@@ -5,3 +5,6 @@ updates:
     schedule: { interval: weekly }
     groups:
       actions: { patterns: ["*"] }
+  - package-ecosystem: cargo
+    directory: /services/engine
+    schedule: { interval: weekly }

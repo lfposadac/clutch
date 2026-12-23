@@ -1,0 +1,18 @@
+[package]
+name = "bracket"
+version = "0.1.0"
+description = "Generación de brackets y tablas de torneos de esports (lógica pura, sin E/S)"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+proptest = "1"
+serde_json = "1"
+
+[lints]
+workspace = true
