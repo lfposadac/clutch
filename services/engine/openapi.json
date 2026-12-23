@@ -1,0 +1,497 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Clutch · motor de brackets",
+    "description": "Funciones puras: genera brackets (eliminación simple y doble, liga) y calcula tablas. Sin estado ni base de datos.",
+    "license": {
+      "name": "LicenseRef-AllRightsReserved",
+      "identifier": "LicenseRef-AllRightsReserved"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "motor"
+        ],
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Vivo"
+          }
+        }
+      }
+    },
+    "/v1/brackets": {
+      "post": {
+        "tags": [
+          "motor"
+        ],
+        "summary": "Genera el bracket completo de un torneo.",
+        "operationId": "create_bracket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BracketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Partidas en orden de juego",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bracket"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Participantes inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Cuerpo de más de 64 KiB"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ]
+      }
+    },
+    "/v1/standings": {
+      "post": {
+        "tags": [
+          "motor"
+        ],
+        "summary": "Tabla de posiciones de una liga.",
+        "operationId": "compute_standings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StandingRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Bracket": {
+        "type": "object",
+        "description": "Un torneo completo. Las partidas están en orden de juego: los orígenes de\ncada cupo aparecen antes que la partida que los usa.",
+        "required": [
+          "format",
+          "participants",
+          "matches"
+        ],
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/Format"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Match"
+            }
+          },
+          "participants": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "BracketRequest": {
+        "type": "object",
+        "required": [
+          "format",
+          "participants"
+        ],
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/Format"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Participant"
+            }
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Format": {
+        "type": "string",
+        "enum": [
+          "single_elimination",
+          "double_elimination",
+          "round_robin"
+        ]
+      },
+      "GameResult": {
+        "type": "object",
+        "description": "Resultado de una partida de liga. Se permiten empates.",
+        "required": [
+          "a",
+          "b",
+          "score_a",
+          "score_b"
+        ],
+        "properties": {
+          "a": {
+            "type": "string"
+          },
+          "b": {
+            "type": "string"
+          },
+          "score_a": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "score_b": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Link": {
+        "type": "object",
+        "description": "A qué partida y cupo (0 o 1) va un participante.",
+        "required": [
+          "match_id",
+          "slot"
+        ],
+        "properties": {
+          "match_id": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Match": {
+        "type": "object",
+        "required": [
+          "id",
+          "stage",
+          "round",
+          "position",
+          "kind",
+          "slots"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MatchKind"
+          },
+          "loser_to": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Link"
+              }
+            ]
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "round": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            }
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "winner_to": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Link"
+              }
+            ]
+          }
+        }
+      },
+      "MatchKind": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "bye",
+          "void"
+        ]
+      },
+      "Outcome": {
+        "type": "string",
+        "enum": [
+          "winner",
+          "loser"
+        ]
+      },
+      "Participant": {
+        "type": "object",
+        "required": [
+          "id",
+          "seed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 es la mejor semilla.",
+            "minimum": 0
+          }
+        }
+      },
+      "Slot": {
+        "type": "object",
+        "required": [
+          "empty"
+        ],
+        "properties": {
+          "empty": {
+            "type": "boolean",
+            "description": "Este cupo nunca se va a llenar (bye)."
+          },
+          "participant": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Conocido desde el inicio (primera ronda o adelantado por un bye)."
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Source"
+              }
+            ]
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "description": "De dónde llega el participante de un cupo: el ganador o el perdedor de otra partida.",
+        "required": [
+          "match_id",
+          "outcome"
+        ],
+        "properties": {
+          "match_id": {
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          }
+        }
+      },
+      "Stage": {
+        "type": "string",
+        "enum": [
+          "winners",
+          "losers",
+          "grand_final",
+          "league"
+        ]
+      },
+      "StandingRow": {
+        "type": "object",
+        "required": [
+          "rank",
+          "participant",
+          "played",
+          "wins",
+          "draws",
+          "losses",
+          "points",
+          "score_for",
+          "score_against",
+          "score_diff"
+        ],
+        "properties": {
+          "draws": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "losses": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "participant": {
+            "type": "string"
+          },
+          "played": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "score_against": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "score_diff": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "score_for": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "wins": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "StandingsRequest": {
+        "type": "object",
+        "required": [
+          "participants",
+          "results"
+        ],
+        "properties": {
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Participant"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameResult"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "motor",
+      "description": "Brackets y tablas"
+    }
+  ]
+}

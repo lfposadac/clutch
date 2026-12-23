@@ -6,10 +6,18 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 
 | Pieza | Lenguaje | Estado |
 | --- | --- | --- |
-| Motor de brackets (`services/engine`) | Rust | Librería lista: eliminación simple y doble, liga y tabla |
+| Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
 | API (`services/api`) | Go | Pendiente |
 | Consola de organizadores (`apps/web`) | React + TypeScript | Pendiente |
 | App de jugadores (`apps/mobile`) | Flutter | Pendiente |
+
+## Probar el motor
+
+```bash
+cd services/engine
+cargo test                      # incluye torneos simulados al azar
+cargo run -p engine-http        # http://localhost:8081/docs
+```
 
 ## Documentación
 

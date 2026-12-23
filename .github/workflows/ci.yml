@@ -47,3 +47,5 @@ jobs:
       - run: cargo test --locked
       - name: cargo audit
         run: cargo install cargo-audit --locked && cargo audit
+      - name: imagen
+        run: docker build -t clutch-engine .

@@ -7,8 +7,13 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# Esquemas OpenAPI para el servicio HTTP. El núcleo no depende de utoipa.
+openapi = ["dep:utoipa"]
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+utoipa = { version = "5", optional = true }
 
 [dev-dependencies]
 proptest = "1"

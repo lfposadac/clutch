@@ -10,7 +10,7 @@ Torneos de esports amateur para LATAM. Monorepo con cuatro piezas: `services/api
 
 1. **Organización primero:** toda consulta de datos de una organización filtra por su ID, tomado de la sesión y nunca del cuerpo.
 2. **El motor es puro:** `services/engine` no tiene estado, red ni base de datos. Todo cambio de reglas lleva prueba de propiedades.
-3. **Contrato primero:** una ruta nueva se escribe en el `openapi.yaml` del servicio antes que el código; los tipos de los clientes se generan.
+3. **Contrato publicado:** cada servicio publica su OpenAPI (Go: `openapi.yaml` escrito primero; Rust: `openapi.json` generado por utoipa) y una prueba falla si no coincide con las rutas. Los tipos de los clientes se generan.
 4. **Eventos por outbox:** nada publica un webhook fuera de la transacción que cambió el estado.
 5. **Seguridad:** URLs de usuario (webhooks) pasan por la validación anti-SSRF; secretos solo por variables de entorno; un control nuevo actualiza `docs/threat-model.md`.
 6. **Idiomas:** interfaz en español e inglés; código e identificadores en inglés; documentación en español.
