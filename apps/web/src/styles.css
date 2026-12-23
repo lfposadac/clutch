@@ -106,3 +106,36 @@ h3 { font-size: 1.05rem; margin: 0; }
 .status-in_progress { border-color: var(--accent); color: var(--accent); }
 .status-cancelled { border-color: var(--danger); color: var(--danger); }
 @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+.btn-small { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.champion { display: flex; align-items: baseline; gap: 0.75rem; font-size: 1.4rem; font-weight: 700; padding: 1rem 1.25rem; border: 1px solid var(--accent); margin: 0 0 1.5rem; }
+.champion span { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-weight: 500; }
+.bracket section { margin-bottom: 2rem; }
+.stage-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.75rem; }
+.rounds { display: flex; gap: 1.25rem; overflow-x: auto; padding-bottom: 0.5rem; }
+.round { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 0.9rem; width: 240px; flex: none; }
+.round-title { font-size: 0.75rem; color: var(--muted); }
+.match { background: var(--surface); border: 1px solid var(--line); }
+.match header { display: flex; justify-content: space-between; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--line); font-size: 0.72rem; color: var(--muted); }
+.match .code { font-family: ui-monospace, monospace; }
+.match .slot { display: flex; justify-content: space-between; padding: 0.4rem 0.6rem; }
+.match .slot + .slot { border-top: 1px solid var(--line); }
+.match .slot.won { color: var(--accent); font-weight: 600; }
+.match .score { font-family: ui-monospace, monospace; min-width: 2ch; text-align: right; }
+.match > .btn { margin: 0.3rem 0.6rem 0.5rem; }
+.match-ready { border-color: var(--control); }
+.match-disputed { border-color: var(--danger); }
+.match-disputed .match-status { color: var(--danger); }
+.resolve { padding: 0.6rem; border-top: 1px solid var(--line); display: grid; gap: 0.5rem; min-width: 0; }
+.resolve .actions { justify-content: stretch; }
+.resolve .actions .btn { flex: 1; }
+.resolve p { margin: 0; font-size: 0.8rem; }
+.resolve-scores { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
+.resolve-scores label span, .match .slot > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match .slot { gap: 0.5rem; }
+.dispute-list > * { min-width: 0; }
+.resolve-scores label { display: grid; gap: 0.2rem; font-size: 0.8rem; color: var(--muted); }
+.resolve-scores input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--control); padding: 0.35rem 0.5rem; width: 100%; min-width: 0; }
+.dispute-list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.standings tbody th { text-align: left; font-weight: 600; text-transform: none; letter-spacing: normal; font-size: inherit; color: var(--text); }

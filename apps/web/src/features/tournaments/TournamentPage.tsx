@@ -9,6 +9,9 @@ import type { MessageKey } from '../../i18n/es'
 import { orgTournamentsKey } from '../orgs/OrgPage'
 import { formatDate, gameName } from './labels'
 import { StatusTag } from './StatusTag'
+import { Bracket, MatchCard } from '../bracket/Bracket'
+import { champion } from '../bracket/group'
+import { Standings } from '../bracket/Standings'
 
 export const tournamentKey = (id: string) => ['tournaments', id] as const
 
@@ -39,6 +42,21 @@ export default function TournamentPage() {
     onSuccess: refresh,
   })
   const start = useMutation({ mutationFn: () => unwrap(api.POST('/v1/tournaments/{id}/start', path)), onSuccess: refresh })
+  const playing = tournament.data?.status === 'in_progress'
+  const started = playing || tournament.data?.status === 'completed'
+  // Mientras se juega, el bracket se refresca solo cada 10 s.
+  const matches = useQuery({
+    queryKey: [...tournamentKey(id), 'matches'],
+    queryFn: () => unwrap(api.GET('/v1/tournaments/{id}/matches', path)),
+    enabled: started,
+    refetchInterval: playing ? 10_000 : false,
+  })
+  const standings = useQuery({
+    queryKey: [...tournamentKey(id), 'standings'],
+    queryFn: () => unwrap(api.GET('/v1/tournaments/{id}/standings', path)),
+    enabled: started && tournament.data?.format === 'round_robin',
+    refetchInterval: playing ? 10_000 : false,
+  })
   const kick = useMutation({
     mutationFn: (user: string) => unwrap(api.DELETE('/v1/tournaments/{id}/registrations/{user}', { params: { path: { id, user } } })),
     onSuccess: refresh,
@@ -88,6 +106,46 @@ export default function TournamentPage() {
           </div>
           {(move.error || start.error) && <ErrorNote error={move.error ?? start.error} />}
         </section>
+      )}
+
+      {started && (
+        <>
+          {matches.data && champion(matches.data) && (
+            <p className="champion">
+              <span>{t('b.champion')}</span> {champion(matches.data)?.handle}
+            </p>
+          )}
+          {playing && matches.data && (
+            <section className="panel" aria-labelledby="disputes">
+              <h2 id="disputes">{t('b.disputes')}</h2>
+              {matches.data.filter((m) => m.status === 'disputed').length === 0 ? (
+                <p className="muted">{t('b.noDisputes')}</p>
+              ) : (
+                <div className="dispute-list">
+                  {matches.data.filter((m) => m.status === 'disputed').map((m) => (
+                    <MatchCard key={m.id} match={m} tournamentId={id} canResolve />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+          {standings.data && standings.data.length > 0 && (
+            <section aria-labelledby="standings">
+              <h2 id="standings" className="section-title">{t('b.standings')}</h2>
+              <Standings rows={standings.data} />
+            </section>
+          )}
+          <section aria-labelledby="bracket">
+            <h2 id="bracket" className="section-title">{t(tour.format === 'round_robin' ? 'b.matches' : 'b.title')}</h2>
+            {matches.isPending ? (
+              <Loading />
+            ) : matches.error ? (
+              <ErrorNote error={matches.error} onRetry={() => matches.refetch()} />
+            ) : (
+              <Bracket matches={matches.data} tournamentId={id} canResolve={playing} />
+            )}
+          </section>
+        </>
       )}
 
       <section aria-labelledby="regs">
