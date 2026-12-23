@@ -23,6 +23,7 @@ type Deps struct {
 	CORSOrigins []string
 	Auth        *app.Auth
 	Organizing  *app.Organizing
+	Registering *app.Registering
 	Tokens      TokenVerifier
 	Now         func() time.Time
 }
@@ -33,6 +34,7 @@ type server struct {
 	spec   []byte
 	auth   *app.Auth
 	org    *app.Organizing
+	reg    *app.Registering
 	tokens TokenVerifier
 	now    func() time.Time
 	// Límites por IP: credenciales (fuerza bruta) y renovación (más holgado).
@@ -44,7 +46,7 @@ func newServer(d Deps) *server {
 	if now == nil {
 		now = time.Now
 	}
-	return &server{log: d.Log, db: d.DB, spec: d.Spec, auth: d.Auth, org: d.Organizing, tokens: d.Tokens, now: now,
+	return &server{log: d.Log, db: d.DB, spec: d.Spec, auth: d.Auth, org: d.Organizing, reg: d.Registering, tokens: d.Tokens, now: now,
 		credLimit: newRateLimiter(10, 5*time.Minute), refreshLimit: newRateLimiter(60, 5*time.Minute)}
 }
 
@@ -76,6 +78,11 @@ func (s *server) routes() []Route {
 		{"GET", "/v1/tournaments/{id}", s.maybeAuthed(s.getTournament)},
 		{"PATCH", "/v1/tournaments/{id}", s.authed(s.updateTournament)},
 		{"POST", "/v1/tournaments/{id}/status", s.authed(s.changeStatus)},
+		{"GET", "/v1/tournaments/{id}/registrations", s.maybeAuthed(s.listRegistrations)},
+		{"POST", "/v1/tournaments/{id}/registrations", s.authed(s.join)},
+		{"DELETE", "/v1/tournaments/{id}/registrations/me", s.authed(s.leave)},
+		{"DELETE", "/v1/tournaments/{id}/registrations/{user}", s.authed(s.kick)},
+		{"POST", "/v1/tournaments/{id}/check-in", s.authed(s.checkIn)},
 	}
 }
 

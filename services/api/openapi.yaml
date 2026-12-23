@@ -21,6 +21,8 @@ tags:
     description: >-
       Organizaciones y sus miembros (dueño, admin, staff). Quien no es miembro recibe 404 en
       los recursos de una organización: no se revela que existen.
+  - name: inscripciones
+    description: Inscripción, salida y check-in de jugadores. El cupo se respeta bajo bloqueo del torneo.
   - name: torneos
     description: >-
       Torneos y sus estados (borrador → inscripciones → check-in → en juego → terminado, o
@@ -228,6 +230,61 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/registrations:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [inscripciones]
+      operationId: listRegistrations
+      summary: Inscritos (alias y check-in; nunca correos)
+      security: [{}, { bearer: [] }]
+      responses:
+        "200":
+          description: Inscritos en orden de llegada
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Registration" } }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [inscripciones]
+      operationId: joinTournament
+      summary: Inscribirse (inscripciones abiertas y con cupo)
+      responses:
+        "201": { description: Inscrito }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/registrations/me:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    delete:
+      tags: [inscripciones]
+      operationId: leaveTournament
+      summary: Salirse del torneo antes de que arranque
+      responses:
+        "204": { description: Fuera }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/registrations/{user}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: user, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [inscripciones]
+      operationId: kickPlayer
+      summary: La organización saca a un jugador (staff o más)
+      responses:
+        "204": { description: Fuera }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/check-in:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [inscripciones]
+      operationId: checkIn
+      summary: Confirmar que juega (durante el check-in). Idempotente.
+      responses:
+        "204": { description: Confirmado }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /healthz:
     get:
       tags: [sistema]
@@ -330,6 +387,14 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
   schemas:
+    Registration:
+      type: object
+      required: [user_id, handle, checked_in, registered_at]
+      properties:
+        user_id: { type: string, format: uuid }
+        handle: { type: string }
+        checked_in: { type: boolean }
+        registered_at: { type: string, format: date-time }
     Role:
       type: string
       enum: [owner, admin, staff]

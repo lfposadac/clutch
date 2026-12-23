@@ -54,11 +54,12 @@ func run(log *slog.Logger) error {
 	auth := &app.Auth{Users: postgres.Users{DB: pool}, Refresh: postgres.RefreshTokens{DB: pool},
 		Hasher: crypto.DefaultArgon2id(), Tokens: jwt, Now: time.Now, RefreshTTL: cfg.RefreshTTL}
 
+	organizing := &app.Organizing{Orgs: postgres.Orgs{DB: pool}, Tournaments: postgres.Tournaments{DB: pool}, Now: time.Now}
 	srv := &http.Server{
 		Addr: cfg.Addr,
 		Handler: httpapi.New(httpapi.Deps{Log: log, DB: pool, Spec: api.Spec, CORSOrigins: cfg.CORSOrigins,
 			Auth: auth, Tokens: jwt,
-			Organizing: &app.Organizing{Orgs: postgres.Orgs{DB: pool}, Tournaments: postgres.Tournaments{DB: pool}, Now: time.Now}}),
+			Organizing: organizing, Registering: &app.Registering{Organizing: organizing, Registrations: postgres.Registrations{DB: pool}}}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

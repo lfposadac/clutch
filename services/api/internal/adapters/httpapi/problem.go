@@ -91,6 +91,7 @@ func fieldErrors(err error) []FieldError {
 func fail(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
 	var e *Error
 	var c *app.Conflict
+	var rule *domain.RuleError
 	switch {
 	case errors.As(err, &e):
 		writeProblem(w, r, e.Status, e.Title, e.Detail)
@@ -104,6 +105,9 @@ func fail(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
 		return
 	case errors.As(err, &c):
 		writeProblem(w, r, http.StatusConflict, "Conflicto", c.Message)
+		return
+	case errors.As(err, &rule):
+		writeProblem(w, r, http.StatusConflict, "No permitido ahora", rule.Message)
 		return
 	case errors.Is(err, app.ErrUnauthorized):
 		writeProblem(w, r, http.StatusUnauthorized, "No autorizado", "Credenciales o sesión inválidas")
