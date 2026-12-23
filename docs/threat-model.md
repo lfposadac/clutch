@@ -5,7 +5,7 @@ Activos: cuentas de jugadores y organizadores, resultados de las partidas (son p
 | Amenaza | Ejemplo en Clutch | Control |
 | --- | --- | --- |
 | **S**uplantación | Alguien reporta un resultado como si fuera el rival, o roba una sesión | Access token JWT EdDSA de 15 minutos que solo acepta ese algoritmo (sin `none` ni confusión con HS256); refresh token de un solo uso, guardado como hash: reutilizar uno revoca toda la sesión; solo los dos participantes de la partida reportan |
-| **T**ampering | Un organizador de otra organización cambia un resultado | Toda consulta filtra por organización; pruebas de aislamiento por cada ruta |
+| **T**ampering | Un organizador de otra organización cambia un resultado o un torneo | Cada caso de uso verifica el rol en la organización dueña del recurso (cargado desde la base, nunca del cuerpo); quien no es miembro recibe 404; pruebas de aislamiento por cada ruta |
 | **R**epudio | "Yo no reporté eso" | Bitácora de reportes y resoluciones con usuario, hora e IP |
 | **I**nformación | Correos de jugadores expuestos en la vista pública del bracket | La vista pública solo muestra el alias del jugador |
 | Enumeración de cuentas | Probar correos en el login para saber quién usa Clutch | Mismo error y mismo tiempo (Argon2id contra un hash ficticio) si el correo no existe. El registro sí dice «ese correo ya tiene una cuenta»: se acepta, con límite de intentos |

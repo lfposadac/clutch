@@ -57,7 +57,8 @@ func run(log *slog.Logger) error {
 	srv := &http.Server{
 		Addr: cfg.Addr,
 		Handler: httpapi.New(httpapi.Deps{Log: log, DB: pool, Spec: api.Spec, CORSOrigins: cfg.CORSOrigins,
-			Auth: auth, Tokens: jwt}),
+			Auth: auth, Tokens: jwt,
+			Organizing: &app.Organizing{Orgs: postgres.Orgs{DB: pool}, Tournaments: postgres.Tournaments{DB: pool}, Now: time.Now}}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

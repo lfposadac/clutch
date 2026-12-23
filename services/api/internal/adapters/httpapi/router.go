@@ -22,6 +22,7 @@ type Deps struct {
 	Spec        []byte
 	CORSOrigins []string
 	Auth        *app.Auth
+	Organizing  *app.Organizing
 	Tokens      TokenVerifier
 	Now         func() time.Time
 }
@@ -31,6 +32,7 @@ type server struct {
 	db     Pinger
 	spec   []byte
 	auth   *app.Auth
+	org    *app.Organizing
 	tokens TokenVerifier
 	now    func() time.Time
 	// Límites por IP: credenciales (fuerza bruta) y renovación (más holgado).
@@ -42,7 +44,7 @@ func newServer(d Deps) *server {
 	if now == nil {
 		now = time.Now
 	}
-	return &server{log: d.Log, db: d.DB, spec: d.Spec, auth: d.Auth, tokens: d.Tokens, now: now,
+	return &server{log: d.Log, db: d.DB, spec: d.Spec, auth: d.Auth, org: d.Organizing, tokens: d.Tokens, now: now,
 		credLimit: newRateLimiter(10, 5*time.Minute), refreshLimit: newRateLimiter(60, 5*time.Minute)}
 }
 
@@ -65,6 +67,15 @@ func (s *server) routes() []Route {
 		{"POST", "/v1/auth/refresh", s.refreshLimit.wrap(s.refresh)},
 		{"POST", "/v1/auth/logout", s.refreshLimit.wrap(s.logout)},
 		{"GET", "/v1/me", s.authed(s.me)},
+		{"POST", "/v1/orgs", s.authed(s.createOrg)},
+		{"GET", "/v1/orgs", s.authed(s.myOrgs)},
+		{"POST", "/v1/orgs/{org}/members", s.authed(s.addMember)},
+		{"GET", "/v1/orgs/{org}/tournaments", s.authed(s.orgTournaments)},
+		{"POST", "/v1/orgs/{org}/tournaments", s.authed(s.createTournament)},
+		{"GET", "/v1/tournaments", s.publicTournaments},
+		{"GET", "/v1/tournaments/{id}", s.maybeAuthed(s.getTournament)},
+		{"PATCH", "/v1/tournaments/{id}", s.authed(s.updateTournament)},
+		{"POST", "/v1/tournaments/{id}/status", s.authed(s.changeStatus)},
 	}
 }
 
