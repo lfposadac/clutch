@@ -7,7 +7,7 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 | Pieza | Lenguaje | Estado |
 | --- | --- | --- |
 | Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
-| API (`services/api`) | Go | Pendiente |
+| API (`services/api`) | Go | Esqueleto: salud, contrato OpenAPI, Swagger UI en `/docs`, migraciones |
 | Consola de organizadores (`apps/web`) | React + TypeScript | Pendiente |
 | App de jugadores (`apps/mobile`) | Flutter | Pendiente |
 
@@ -17,6 +17,12 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 cd services/engine
 cargo test                      # incluye torneos simulados al azar
 cargo run -p engine-http        # http://localhost:8081/docs
+```
+
+## Todo junto
+
+```bash
+docker compose up --build   # API en http://localhost:8080/docs
 ```
 
 ## Documentación
