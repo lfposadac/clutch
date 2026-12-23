@@ -1,0 +1,45 @@
+# Consola web
+
+`apps/web`: React 19 + TypeScript + Vite para organizadores. TanStack Query para los datos y React Router para las rutas.
+
+## Cliente de la API
+
+- Los tipos salen del contrato: `npm run api-types` genera `src/api/schema.d.ts` desde `services/api/openapi.yaml` con `openapi-typescript`. CI falla si el archivo no está al día. No se escriben tipos de la API a mano.
+- `src/api/client.ts` (con `openapi-fetch`) es la única puerta a la red. ESLint prohíbe `fetch` directo y `localStorage` en el resto del código.
+- Los errores de la API (RFC 9457) llegan como `ApiError`, con los errores por campo en `fields`. `Field` los muestra junto al campo con `aria-describedby`.
+
+## Sesión
+
+| Dato | Dónde | Por qué |
+| --- | --- | --- |
+| Access token (15 min) | Memoria | Un XSS no lo encuentra en el almacenamiento |
+| Refresh token (un solo uso) | `sessionStorage` | Sobrevive a recargar la pestaña y se borra al cerrarla |
+| Idioma | `sessionStorage` | Preferencia de la pestaña |
+
+La renovación lleva **una sola petición en vuelo**. Si varias consultas encuentran vencido el token a la vez, solo una llega a `/v1/auth/refresh`. Esto importa porque el refresh token es de un solo uso: si se reutiliza, la API revoca la sesión entera. Ante un 401, el cliente renueva y reintenta una vez con una copia de la petición que guardó antes de enviarla.
+
+Cambio aceptado: con un XSS, un atacante podría leer el refresh token de `sessionStorage`. Lo mitigan la CSP estricta (`script-src 'self'`, sin scripts en línea ni de terceros), la ausencia de analítica o SDK externos y la rotación con detección de reutilización. Una cookie `HttpOnly` necesitaría que la API y la web compartan dominio, y en los planes gratuitos previstos no es así.
+
+## Seguridad del navegador
+
+- CSP en `<meta>` para cualquier hosting estático. En Cloudflare Pages se envía además como cabecera desde `public/_headers`, junto con `frame-ancestors 'none'`, HSTS y `nosniff`.
+- `connect-src` admite solo el propio origen y la API (`VITE_API_URL`).
+- Sin cookies, sin analítica, sin fuentes externas: la fuente (Space Grotesk) va empaquetada.
+
+## Idiomas
+
+`src/i18n/es.ts` define las claves; `en.ts` tiene el tipo `Messages` y TypeScript no compila si falta una. Una prueba verifica además que no haya textos vacíos. El idioma viaja a la API en `Accept-Language`.
+
+## Accesibilidad
+
+- `src/contrast.test.ts` lee la paleta de `styles.css` y exige contraste AA: 4,5:1 para texto y 3:1 para bordes de controles.
+- Enlace para saltar al contenido, foco visible, etiquetas enlazadas a sus campos, errores con `role="alert"`.
+
+## Desarrollo
+
+```bash
+cd apps/web
+npm install
+VITE_API_PROXY=http://localhost:8080 npm run dev   # http://localhost:5174, /v1 va a la API
+npm test && npm run lint && npm run typecheck
+```
