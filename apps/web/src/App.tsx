@@ -8,6 +8,7 @@ import { useI18n } from './i18n'
 const AuthPage = lazy(() => import('./features/auth/AuthPage'))
 const OrgsPage = lazy(() => import('./features/orgs/OrgsPage'))
 const OrgPage = lazy(() => import('./features/orgs/OrgPage'))
+const WebhooksPage = lazy(() => import('./features/webhooks/WebhooksPage'))
 const TournamentPage = lazy(() => import('./features/tournaments/TournamentPage'))
 
 function Private() {
@@ -30,6 +31,7 @@ export default function App() {
             <Route index element={<Navigate to="/orgs" replace />} />
             <Route path="/orgs" element={<OrgsPage />} />
             <Route path="/orgs/:org" element={<OrgPage />} />
+            <Route path="/orgs/:org/webhooks" element={<WebhooksPage />} />
             <Route path="/tournaments/:id" element={<TournamentPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>

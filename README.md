@@ -8,7 +8,7 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 | --- | --- | --- |
 | Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
 | API (`services/api`) | Go | Cuentas, organizaciones con roles, torneos, inscripciones con check-in, brackets, reporte de resultados, disputas y webhooks firmados; Swagger UI en `/docs` |
-| Consola de organizadores (`apps/web`) | React + TypeScript | Cuentas y organizaciones; tipos generados desde el contrato |
+| Consola de organizadores (`apps/web`) | React + TypeScript | Organizaciones, torneos, inscritos, arranque, bracket en vivo, disputas, liga y webhooks; tipos generados desde el contrato |
 | App de jugadores (`apps/mobile`) | Flutter | Pendiente |
 
 ## Probar el motor
