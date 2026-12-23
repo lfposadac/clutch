@@ -24,6 +24,11 @@ type Config struct {
 	JWTPrivateKey string
 	AccessTTL     time.Duration
 	RefreshTTL    time.Duration
+	// WebhookKey: clave AES-256 en base64 para cifrar los secretos de webhooks.
+	WebhookKey string
+	// WebhookAllowPrivate deja entregar a direcciones privadas. Solo desarrollo
+	// (por ejemplo, un receptor en docker compose); prohibido en producción.
+	WebhookAllowPrivate bool
 }
 
 func Load() (Config, error) {
@@ -38,6 +43,9 @@ func Load() (Config, error) {
 		JWTPrivateKey:   os.Getenv("JWT_PRIVATE_KEY"),
 		AccessTTL:       15 * time.Minute,
 		RefreshTTL:      30 * 24 * time.Hour,
+		WebhookKey:      os.Getenv("WEBHOOK_KEY"),
+
+		WebhookAllowPrivate: os.Getenv("WEBHOOK_ALLOW_PRIVATE") == "true",
 	}
 	return c, c.Validate()
 }
@@ -55,6 +63,12 @@ func (c Config) Validate() error {
 		}
 		if c.JWTPrivateKey == "" {
 			problems = append(problems, "JWT_PRIVATE_KEY es obligatoria en producción (openssl rand -base64 32)")
+		}
+		if c.WebhookKey == "" {
+			problems = append(problems, "WEBHOOK_KEY es obligatoria en producción (openssl rand -base64 32)")
+		}
+		if c.WebhookAllowPrivate {
+			problems = append(problems, "WEBHOOK_ALLOW_PRIVATE no se permite en producción")
 		}
 		if len(c.EngineToken) < 32 {
 			problems = append(problems, "ENGINE_TOKEN debe tener al menos 32 caracteres en producción")

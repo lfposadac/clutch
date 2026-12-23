@@ -27,6 +27,13 @@ tags:
     description: >-
       Arranque del torneo (el motor Rust arma el bracket con los jugadores que hicieron check-in,
       con semillas al azar), reporte de resultados por ambos jugadores, disputas y tabla de liga.
+  - name: webhooks
+    description: >-
+      Eventos firmados hacia otros sistemas (por ejemplo LobbyCO). Cada entrega es un POST JSON con
+      `Clutch-Event`, `Clutch-Event-Id` y `Clutch-Signature: t=<unix>,v1=<hex>`, donde v1 es
+      HMAC-SHA256(secreto, "<t>.<cuerpo>"). El receptor compara en tiempo constante, rechaza firmas
+      de más de 5 minutos y usa `id` para no procesar dos veces un evento. Solo URLs https públicas;
+      reintentos con espera creciente durante ~22 horas. Ver docs/webhooks.md.
   - name: torneos
     description: >-
       Torneos y sus estados (borrador → inscripciones → check-in → en juego → terminado, o
@@ -355,6 +362,76 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/webhooks:
+    parameters: [{ $ref: "#/components/parameters/Org" }]
+    get:
+      tags: [webhooks]
+      operationId: listWebhooks
+      summary: Webhooks de la organización (admin o dueño)
+      responses:
+        "200":
+          description: Webhooks, sin el secreto
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Webhook" } }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [webhooks]
+      operationId: createWebhook
+      summary: Registra un webhook (máximo 10 por organización)
+      description: El secreto de firma se devuelve solo en esta respuesta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, events]
+              additionalProperties: false
+              properties:
+                url: { type: string, format: uri, maxLength: 2048, description: "https y dominio público" }
+                events: { type: array, minItems: 1, items: { $ref: "#/components/schemas/EventType" } }
+      responses:
+        "201":
+          description: Webhook creado, con su secreto
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Webhook"
+                  - type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, example: whsec_… }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/webhooks/{webhook}:
+    parameters: [{ $ref: "#/components/parameters/Org" }, { $ref: "#/components/parameters/Webhook" }]
+    delete:
+      tags: [webhooks]
+      operationId: deleteWebhook
+      summary: Borra el webhook y sus entregas pendientes
+      responses:
+        "204": { description: Borrado }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/webhooks/{webhook}/deliveries:
+    parameters: [{ $ref: "#/components/parameters/Org" }, { $ref: "#/components/parameters/Webhook" }]
+    get:
+      tags: [webhooks]
+      operationId: webhookDeliveries
+      summary: Las últimas 50 entregas, para depurar
+      responses:
+        "200":
+          description: Entregas, de la más reciente a la más vieja
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Delivery" } }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /healthz:
     get:
       tags: [sistema]
@@ -414,6 +491,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    Webhook:
+      name: webhook
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
   securitySchemes:
     bearer:
       type: http
@@ -467,6 +549,31 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
   schemas:
+    EventType:
+      type: string
+      enum: [tournament.started, match.completed, tournament.completed]
+    Webhook:
+      type: object
+      required: [id, url, events, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        events: { type: array, items: { $ref: "#/components/schemas/EventType" } }
+        created_at: { type: string, format: date-time }
+    Delivery:
+      type: object
+      required: [id, event_id, event_type, status, attempts, last_status, last_error, next_attempt_at, delivered_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid }
+        event_type: { $ref: "#/components/schemas/EventType" }
+        status: { type: string, enum: [pending, delivered, failed] }
+        attempts: { type: integer }
+        last_status: { type: [integer, "null"] }
+        last_error: { type: [string, "null"] }
+        next_attempt_at: { type: string, format: date-time }
+        delivered_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
     Score:
       type: object
       required: [score_a, score_b]

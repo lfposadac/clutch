@@ -63,3 +63,20 @@ func TestJWT(t *testing.T) {
 	assert.Error(t, err)
 	_ = ed25519.SeedSize
 }
+
+func TestSealerBindsTheSecretToItsRecord(t *testing.T) {
+	s, random, err := NewSealer("")
+	require.NoError(t, err)
+	require.True(t, random)
+	sealed := s.Seal([]byte("whsec_abc"), "webhook:1")
+	plain, err := s.Open(sealed, "webhook:1")
+	require.NoError(t, err)
+	assert.Equal(t, "whsec_abc", string(plain))
+	_, err = s.Open(sealed, "webhook:2")
+	assert.Error(t, err, "otro registro no puede abrirlo")
+	sealed[len(sealed)-1] ^= 1
+	_, err = s.Open(sealed, "webhook:1")
+	assert.Error(t, err, "un cambio en el cifrado se detecta")
+	_, _, err = NewSealer("corta")
+	assert.Error(t, err)
+}
