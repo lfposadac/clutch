@@ -1,0 +1,27 @@
+# Sistema y editores
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Secretos locales
+.env
+.env.*
+!.env.example
+
+# Go
+services/api/bin/
+coverage.out
+
+# Rust
+target/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Flutter
+apps/mobile/.dart_tool/
+apps/mobile/build/
+apps/mobile/.flutter-plugins*
