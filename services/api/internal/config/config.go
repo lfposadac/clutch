@@ -20,6 +20,10 @@ type Config struct {
 	Production  bool
 	// ShutdownTimeout es cuánto se espera a que terminen las peticiones en curso.
 	ShutdownTimeout time.Duration
+	// JWTPrivateKey: semilla Ed25519 en base64. Vacía solo en desarrollo.
+	JWTPrivateKey string
+	AccessTTL     time.Duration
+	RefreshTTL    time.Duration
 }
 
 func Load() (Config, error) {
@@ -31,6 +35,9 @@ func Load() (Config, error) {
 		CORSOrigins:     split(env("CORS_ORIGINS", "http://localhost:5173")),
 		Production:      env("APP_ENV", "development") == "production",
 		ShutdownTimeout: 20 * time.Second,
+		JWTPrivateKey:   os.Getenv("JWT_PRIVATE_KEY"),
+		AccessTTL:       15 * time.Minute,
+		RefreshTTL:      30 * 24 * time.Hour,
 	}
 	return c, c.Validate()
 }
@@ -45,6 +52,9 @@ func (c Config) Validate() error {
 	if c.Production {
 		if u != nil && u.Scheme != "https" {
 			problems = append(problems, "ENGINE_URL debe usar https en producción")
+		}
+		if c.JWTPrivateKey == "" {
+			problems = append(problems, "JWT_PRIVATE_KEY es obligatoria en producción (openssl rand -base64 32)")
 		}
 		if len(c.EngineToken) < 32 {
 			problems = append(problems, "ENGINE_TOKEN debe tener al menos 32 caracteres en producción")

@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/lfposadac/clutch/services/api/internal/app"
 )
 
 // Pinger comprueba que la base de datos responde (readiness).
@@ -19,12 +21,29 @@ type Deps struct {
 	DB          Pinger
 	Spec        []byte
 	CORSOrigins []string
+	Auth        *app.Auth
+	Tokens      TokenVerifier
+	Now         func() time.Time
 }
 
 type server struct {
-	log  *slog.Logger
-	db   Pinger
-	spec []byte
+	log    *slog.Logger
+	db     Pinger
+	spec   []byte
+	auth   *app.Auth
+	tokens TokenVerifier
+	now    func() time.Time
+	// Límites por IP: credenciales (fuerza bruta) y renovación (más holgado).
+	credLimit, refreshLimit *rateLimiter
+}
+
+func newServer(d Deps) *server {
+	now := d.Now
+	if now == nil {
+		now = time.Now
+	}
+	return &server{log: d.Log, db: d.DB, spec: d.Spec, auth: d.Auth, tokens: d.Tokens, now: now,
+		credLimit: newRateLimiter(10, 5*time.Minute), refreshLimit: newRateLimiter(60, 5*time.Minute)}
 }
 
 // Route es una ruta registrada. La lista es la fuente para el router y para
@@ -41,15 +60,20 @@ func (s *server) routes() []Route {
 		{"GET", "/openapi.yaml", s.openapi},
 		{"GET", "/docs", s.docs},
 		{"GET", "/docs/{file}", s.docsAsset},
+		{"POST", "/v1/auth/register", s.credLimit.wrap(s.register)},
+		{"POST", "/v1/auth/login", s.credLimit.wrap(s.login)},
+		{"POST", "/v1/auth/refresh", s.refreshLimit.wrap(s.refresh)},
+		{"POST", "/v1/auth/logout", s.refreshLimit.wrap(s.logout)},
+		{"GET", "/v1/me", s.authed(s.me)},
 	}
 }
 
 // Routes devuelve las rutas públicas (para la prueba de contrato).
-func Routes(d Deps) []Route { return (&server{log: d.Log, db: d.DB, spec: d.Spec}).routes() }
+func Routes(d Deps) []Route { return newServer(d).routes() }
 
 // New arma el handler con su cadena de middleware.
 func New(d Deps) http.Handler {
-	s := &server{log: d.Log, db: d.DB, spec: d.Spec}
+	s := newServer(d)
 	mux := http.NewServeMux()
 	for _, rt := range s.routes() {
 		mux.HandleFunc(rt.Method+" "+rt.Path, rt.handler)
