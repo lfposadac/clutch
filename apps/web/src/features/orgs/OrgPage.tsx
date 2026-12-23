@@ -36,6 +36,11 @@ export default function OrgPage() {
   return (
     <>
       <PageHead title={current?.name ?? t('org.tournaments')}>
+        {(current?.role === 'owner' || current?.role === 'admin') && (
+          <Link className="btn" to={`/orgs/${org}/webhooks`}>
+            {t('wh.title')}
+          </Link>
+        )}
         {!creating && (
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
             {t('org.newTournament')}

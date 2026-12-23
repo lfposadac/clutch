@@ -35,6 +35,16 @@ Cambio aceptado: con un XSS, un atacante podría leer el refresh token de `sessi
 - `src/contrast.test.ts` lee la paleta de `styles.css` y exige contraste AA: 4,5:1 para texto y 3:1 para bordes de controles.
 - Enlace para saltar al contenido, foco visible, etiquetas enlazadas a sus campos, errores con `role="alert"`.
 
+## Pantallas
+
+| Ruta | Qué hace |
+| --- | --- |
+| `/login`, `/register` | Cuenta |
+| `/orgs` | Organizaciones del usuario y su rol; crear una |
+| `/orgs/:org` | Torneos de la organización; crear uno |
+| `/tournaments/:id` | Datos, transiciones de estado, arranque, inscritos, bracket (se refresca cada 10 s mientras se juega), disputas, tabla de la liga y campeón |
+| `/orgs/:org/webhooks` | Solo admin o dueño: registrar (el secreto se muestra una vez), borrar y ver entregas |
+
 ## Desarrollo
 
 ```bash

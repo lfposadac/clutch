@@ -139,3 +139,19 @@ h3 { font-size: 1.05rem; margin: 0; }
 .dispute-list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .standings tbody th { text-align: left; font-weight: 600; text-transform: none; letter-spacing: normal; font-size: inherit; color: var(--text); }
+
+.page-head .btn { text-decoration: none; }
+.page-head > :first-child { margin-right: auto; }
+.lead { max-width: 70ch; margin: -0.5rem 0 1.5rem; }
+.checks { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.4rem; }
+.checks legend { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem; }
+.checks label { display: flex; align-items: center; gap: 0.5rem; }
+.checks code, .hook-url { font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--muted); }
+.checks input { accent-color: var(--accent); width: 1rem; height: 1rem; }
+.secret { border-color: var(--accent); }
+.secret-value { display: block; font-family: ui-monospace, monospace; background: var(--bg); border: 1px solid var(--control); padding: 0.7rem; margin: 0.75rem 0; overflow-wrap: anywhere; user-select: all; }
+.hooks { list-style: none; padding: 0; margin: 0; }
+.hook-head { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.hook-url { color: var(--text); overflow-wrap: anywhere; font-size: 0.9rem; }
+.delivery-delivered { border-color: var(--accent); color: var(--accent); }
+.delivery-failed { border-color: var(--danger); color: var(--danger); }
