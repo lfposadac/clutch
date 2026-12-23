@@ -75,6 +75,24 @@ jobs:
         with:
           go-version-file: services/api/go.mod
           cache-dependency-path: services/api/go.sum
+      # Las pruebas de partidas corren contra el motor Rust real, con token.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            services/engine/target
+          key: engine-debug-${{ hashFiles('services/engine/Cargo.lock') }}
+      - name: motor de brackets
+        working-directory: services/engine
+        run: |
+          cargo build --locked -p engine-http
+          token=$(openssl rand -hex 32)
+          echo "::add-mask::$token"
+          echo "TEST_ENGINE_TOKEN=$token" >> "$GITHUB_ENV"
+          echo "TEST_ENGINE_URL=http://127.0.0.1:8091" >> "$GITHUB_ENV"
+          PORT=8091 ENGINE_TOKEN=$token nohup ./target/debug/engine-http > /tmp/engine.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8091/healthz && exit 0; sleep 1; done
+          cat /tmp/engine.log; exit 1
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...

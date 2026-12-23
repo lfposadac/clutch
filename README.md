@@ -7,7 +7,7 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 | Pieza | Lenguaje | Estado |
 | --- | --- | --- |
 | Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
-| API (`services/api`) | Go | Cuentas, organizaciones con roles y torneos; Swagger UI en `/docs` |
+| API (`services/api`) | Go | Cuentas, organizaciones con roles, torneos, inscripciones con check-in, brackets, reporte de resultados y disputas; Swagger UI en `/docs` |
 | Consola de organizadores (`apps/web`) | React + TypeScript | Pendiente |
 | App de jugadores (`apps/mobile`) | Flutter | Pendiente |
 
@@ -17,6 +17,18 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 cd services/engine
 cargo test                      # incluye torneos simulados al azar
 cargo run -p engine-http        # http://localhost:8081/docs
+```
+
+## Probar la API
+
+Necesita PostgreSQL; las pruebas de partidas corren contra el motor real.
+
+```bash
+cd services/engine && PORT=8091 cargo run -p engine-http &
+cd services/api
+export TEST_DATABASE_URL=postgres://clutch:clutch@localhost:5432/clutch_test?sslmode=disable
+export TEST_ENGINE_URL=http://127.0.0.1:8091   # sin ella se omiten las pruebas de partidas
+go test -race ./...
 ```
 
 ## Todo junto
