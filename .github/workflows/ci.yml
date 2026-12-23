@@ -49,3 +49,39 @@ jobs:
         run: cargo install cargo-audit --locked && cargo audit
       - name: imagen
         run: docker build -t clutch-engine .
+
+  # API de Go: formato, vet, pruebas con PostgreSQL real y detector de
+  # carreras, SAST (gosec) y vulnerabilidades alcanzables (govulncheck).
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: clutch
+          POSTGRES_PASSWORD: clutch
+          POSTGRES_DB: clutch_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clutch" --health-interval 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://clutch:clutch@localhost:5432/clutch_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      - run: go test -race -count=1 -timeout 15m ./...
+      - name: gosec
+        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.31.0 -quiet ./...
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: imagen
+        run: docker build -t clutch-api .

@@ -8,3 +8,9 @@ updates:
   - package-ecosystem: cargo
     directory: /services/engine
     schedule: { interval: weekly }
+  - package-ecosystem: gomod
+    directory: /services/api
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directories: [/services/api, /services/engine]
+    schedule: { interval: weekly }

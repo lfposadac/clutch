@@ -1,0 +1,82 @@
+// Package config lee la configuración del entorno y la valida al arrancar:
+// un servidor mal configurado no debe llegar a recibir tráfico.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+)
+
+type Config struct {
+	Addr        string
+	DatabaseURL string
+	EngineURL   string
+	EngineToken string
+	CORSOrigins []string
+	Production  bool
+	// ShutdownTimeout es cuánto se espera a que terminen las peticiones en curso.
+	ShutdownTimeout time.Duration
+}
+
+func Load() (Config, error) {
+	c := Config{
+		Addr:            env("ADDR", ":"+env("PORT", "8080")),
+		DatabaseURL:     env("DATABASE_URL", "postgres://clutch:clutch@localhost:5432/clutch?sslmode=disable"),
+		EngineURL:       strings.TrimRight(env("ENGINE_URL", "http://localhost:8081"), "/"),
+		EngineToken:     os.Getenv("ENGINE_TOKEN"),
+		CORSOrigins:     split(env("CORS_ORIGINS", "http://localhost:5173")),
+		Production:      env("APP_ENV", "development") == "production",
+		ShutdownTimeout: 20 * time.Second,
+	}
+	return c, c.Validate()
+}
+
+// Validate rechaza configuraciones inseguras en producción.
+func (c Config) Validate() error {
+	var problems []string
+	u, err := url.Parse(c.EngineURL)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		problems = append(problems, "ENGINE_URL no es una URL http(s) válida")
+	}
+	if c.Production {
+		if u != nil && u.Scheme != "https" {
+			problems = append(problems, "ENGINE_URL debe usar https en producción")
+		}
+		if len(c.EngineToken) < 32 {
+			problems = append(problems, "ENGINE_TOKEN debe tener al menos 32 caracteres en producción")
+		}
+		if !strings.Contains(c.DatabaseURL, "sslmode=require") && !strings.Contains(c.DatabaseURL, "sslmode=verify") {
+			problems = append(problems, "DATABASE_URL debe usar sslmode=require o verify-full en producción")
+		}
+		for _, o := range c.CORSOrigins {
+			if !strings.HasPrefix(o, "https://") {
+				problems = append(problems, fmt.Sprintf("CORS_ORIGINS solo admite https:// en producción (%s)", o))
+			}
+		}
+	}
+	if len(problems) > 0 {
+		return errors.New("configuración inválida:\n  - " + strings.Join(problems, "\n  - "))
+	}
+	return nil
+}
+
+func env(k, def string) string {
+	if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+		return v
+	}
+	return def
+}
+
+func split(s string) []string {
+	var out []string
+	for p := range strings.SplitSeq(s, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
