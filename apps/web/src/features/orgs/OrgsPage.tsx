@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { unwrap } from '../../api/unwrap'
@@ -45,7 +46,9 @@ export default function OrgsPage() {
         <ul className="cards">
           {orgs.data.map((o) => (
             <li key={o.id} className="card">
-              <h2>{o.name}</h2>
+              <Link to={`/orgs/${o.id}`}>
+                <h2>{o.name}</h2>
+              </Link>
               <span className={`tag tag-${o.role}`}>{t(`role.${o.role}`)}</span>
             </li>
           ))}
