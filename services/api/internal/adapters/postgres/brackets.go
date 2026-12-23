@@ -126,7 +126,10 @@ func (r Brackets) Start(ctx context.Context, tid string,
 			batch.Queue(`UPDATE registrations SET seed=$3 WHERE tournament_id=$1 AND user_id=$2`, tid, uid, seed)
 		}
 		batch.Queue(`UPDATE tournaments SET status='in_progress', updated_at=now() WHERE id=$1`, tid)
-		return tx.SendBatch(ctx, batch).Close()
+		if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+			return err
+		}
+		return enqueue(ctx, tx, t.OrgID, domain.EventTournamentStarted, domain.TournamentStartedData(t, matches))
 	})
 	if err != nil {
 		return domain.Tournament{}, err
@@ -172,11 +175,30 @@ func (r Brackets) Play(ctx context.Context, matchID string, fn func(domain.Tourn
 				report_a=$8, report_b=$9, updated_at=now() WHERE id=$1`, m.ID, nullUUID(m.Slots[0].UserID), nullUUID(m.Slots[1].UserID),
 				m.Status, sa, sb, nullUUID(m.WinnerID), report(m.Reports[0]), report(m.Reports[1]))
 		}
-		if b.Done() && t.Status == domain.StatusInProgress {
+		finished := b.Done() && t.Status == domain.StatusInProgress
+		if finished {
 			batch.Queue(`UPDATE tournaments SET status='completed', updated_at=now() WHERE id=$1`, tid)
 			t.Status = domain.StatusCompleted
 		}
-		return tx.SendBatch(ctx, batch).Close()
+		if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+			return err
+		}
+		byID := map[string]*domain.Match{}
+		for _, m := range matches {
+			byID[m.ID] = m
+		}
+		for _, ev := range b.Events {
+			// Los byes que se cierran solos no son partidas jugadas: no se publican.
+			if m := byID[ev.MatchID]; m != nil && m.Score != nil {
+				if err := enqueue(ctx, tx, t.OrgID, domain.EventMatchCompleted, domain.MatchCompletedData(t, m)); err != nil {
+					return err
+				}
+			}
+		}
+		if finished {
+			return enqueue(ctx, tx, t.OrgID, domain.EventTournamentCompleted, domain.TournamentCompletedData(t, b))
+		}
+		return nil
 	})
 	return t, err
 }

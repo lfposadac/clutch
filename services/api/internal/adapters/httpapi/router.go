@@ -25,6 +25,7 @@ type Deps struct {
 	Organizing  *app.Organizing
 	Registering *app.Registering
 	Playing     *app.Playing
+	Webhooks    *app.Webhooks
 	Tokens      TokenVerifier
 	Now         func() time.Time
 }
@@ -37,6 +38,7 @@ type server struct {
 	org    *app.Organizing
 	reg    *app.Registering
 	play   *app.Playing
+	hooks  *app.Webhooks
 	tokens TokenVerifier
 	now    func() time.Time
 	// Límites por IP: credenciales (fuerza bruta) y renovación (más holgado).
@@ -48,7 +50,7 @@ func newServer(d Deps) *server {
 	if now == nil {
 		now = time.Now
 	}
-	return &server{log: d.Log, db: d.DB, spec: d.Spec, auth: d.Auth, org: d.Organizing, reg: d.Registering, play: d.Playing, tokens: d.Tokens, now: now,
+	return &server{log: d.Log, db: d.DB, spec: d.Spec, auth: d.Auth, org: d.Organizing, reg: d.Registering, play: d.Playing, hooks: d.Webhooks, tokens: d.Tokens, now: now,
 		credLimit: newRateLimiter(10, 5*time.Minute), refreshLimit: newRateLimiter(60, 5*time.Minute)}
 }
 
@@ -90,6 +92,10 @@ func (s *server) routes() []Route {
 		{"GET", "/v1/tournaments/{id}/standings", s.maybeAuthed(s.standings)},
 		{"POST", "/v1/matches/{id}/report", s.authed(s.report)},
 		{"POST", "/v1/matches/{id}/resolve", s.authed(s.resolve)},
+		{"GET", "/v1/orgs/{org}/webhooks", s.authed(s.listWebhooks)},
+		{"POST", "/v1/orgs/{org}/webhooks", s.authed(s.createWebhook)},
+		{"DELETE", "/v1/orgs/{org}/webhooks/{webhook}", s.authed(s.deleteWebhook)},
+		{"GET", "/v1/orgs/{org}/webhooks/{webhook}/deliveries", s.authed(s.webhookDeliveries)},
 	}
 }
 

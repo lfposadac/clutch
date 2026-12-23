@@ -15,8 +15,10 @@ Activos: cuentas de jugadores y organizadores, resultados de las partidas (son p
 | Reporte copiado | Un jugador espera a ver el marcador del rival para «coincidir» con un resultado falso | La API solo dice quién ya reportó, nunca qué reportó, hasta que la partida termina |
 | Carreras al reportar | Dos reportes simultáneos pisan el estado del bracket | Cada reporte bloquea el torneo (`FOR UPDATE`), carga el bracket completo y guarda solo lo que cambió; prueba con reportes simultáneos |
 | Motor comprometido o con un error | El motor devuelve participantes inventados o enlaces rotos | La API trata su respuesta como dato externo: participantes ⊂ inscritos con check-in, códigos únicos y cortos, enlaces válidos y una cota de partidas por formato |
-| SSRF (webhooks) | Registrar `http://169.254.169.254/` como webhook para leer metadatos de la nube | Solo `https`, resolución DNS y bloqueo de rangos privados, de loopback y link-local en cada entrega |
+| SSRF (webhooks) | Registrar `http://169.254.169.254/` como webhook para leer metadatos de la nube, o un dominio que primero resuelve a una IP pública y después a una interna | Al registrar: solo `https`, dominio público, sin usuario ni IPs privadas. Al entregar: la IP ya resuelta se revisa justo antes de conectar (también IPv6, IPv4 mapeada y NAT64), sin proxy del entorno y sin seguir redirecciones. `WEBHOOK_ALLOW_PRIVATE` existe solo para desarrollo y la configuración de producción la rechaza |
 | Abuso del motor | Peticiones enormes o masivas para tumbarlo | Cuerpo máximo de 64 KiB, 5 s por petición, 64 en vuelo; token compartido con la API (`ENGINE_TOKEN`, comparado en tiempo constante) |
-| Reenvío de webhooks | Un atacante repite un webhook viejo | Firma HMAC-SHA256 sobre marca de tiempo + cuerpo; el receptor rechaza firmas con más de 5 minutos |
+| Reenvío de webhooks | Un atacante repite un webhook viejo | Firma HMAC-SHA256 sobre marca de tiempo + cuerpo; el receptor rechaza firmas con más de 5 minutos y descarta ids de evento ya vistos ([guía](webhooks.md)) |
+| Robo de secretos de webhooks | Un volcado de la base expone los secretos de firma | Cifrados con AES-256-GCM (`WEBHOOK_KEY`, obligatoria en producción) y atados al id del webhook; la API solo muestra el secreto al crearlo |
+| Fuga por webhooks | Un evento lleva datos personales a un tercero | Los eventos solo llevan ids y alias públicos; solo admin o dueño registran webhooks; máximo 10 por organización |
 
 Este documento se actualiza en cada PR que agregue una superficie nueva.

@@ -25,6 +25,7 @@ import (
 	"github.com/lfposadac/clutch/services/api/internal/adapters/engine"
 	"github.com/lfposadac/clutch/services/api/internal/adapters/httpapi"
 	"github.com/lfposadac/clutch/services/api/internal/adapters/postgres"
+	"github.com/lfposadac/clutch/services/api/internal/adapters/webhook"
 	"github.com/lfposadac/clutch/services/api/internal/app"
 )
 
@@ -33,6 +34,8 @@ type env struct {
 	h    http.Handler
 	pool *pgxpool.Pool
 	ip   string // cada prueba usa otra IP para no chocar con el límite de intentos
+	// sealer cifra los secretos de webhooks; el repartidor de las pruebas lo usa.
+	sealer *crypto.Sealer
 }
 
 var seq atomic.Int64
@@ -55,12 +58,15 @@ func setup(t *testing.T) *env {
 	auth := &app.Auth{Users: postgres.Users{DB: pool}, Refresh: postgres.RefreshTokens{DB: pool},
 		Hasher: crypto.Argon2id{Memory: 1024, Time: 1, Threads: 1}, Tokens: jwt, Now: time.Now, RefreshTTL: time.Hour}
 	eng := engine.New(engineURL, os.Getenv("TEST_ENGINE_TOKEN"))
+	sealer, _, err := crypto.NewSealer("")
+	require.NoError(t, err)
 	organizing := &app.Organizing{Orgs: postgres.Orgs{DB: pool}, Tournaments: postgres.Tournaments{DB: pool}, Now: time.Now}
 	h := httpapi.New(httpapi.Deps{Log: slog.New(slog.NewTextHandler(testLog(), nil)), DB: pool, Spec: api.Spec, Auth: auth, Tokens: jwt,
 		Organizing: organizing, Registering: &app.Registering{Organizing: organizing, Registrations: postgres.Registrations{DB: pool}},
-		Playing: &app.Playing{Organizing: organizing, Brackets: postgres.Brackets{DB: pool}, Engine: eng, NewID: postgres.NewID}})
+		Playing:  &app.Playing{Organizing: organizing, Brackets: postgres.Brackets{DB: pool}, Engine: eng, NewID: postgres.NewID},
+		Webhooks: &app.Webhooks{Organizing: organizing, Store: postgres.Webhooks{DB: pool}, Sealer: sealer, NewID: postgres.NewID, AAD: webhook.SecretAAD}})
 	n := seq.Add(1) + time.Now().UnixNano()%1000*1000
-	return &env{t: t, h: h, pool: pool, ip: fmt.Sprintf("10.%d.%d.%d", n/65536%256, n/256%256, n%256)}
+	return &env{t: t, h: h, pool: pool, sealer: sealer, ip: fmt.Sprintf("10.%d.%d.%d", n/65536%256, n/256%256, n%256)}
 }
 
 type resp struct {
