@@ -23,6 +23,10 @@ tags:
       los recursos de una organización: no se revela que existen.
   - name: inscripciones
     description: Inscripción, salida y check-in de jugadores. El cupo se respeta bajo bloqueo del torneo.
+  - name: partidas
+    description: >-
+      Arranque del torneo (el motor Rust arma el bracket con los jugadores que hicieron check-in,
+      con semillas al azar), reporte de resultados por ambos jugadores, disputas y tabla de liga.
   - name: torneos
     description: >-
       Torneos y sus estados (borrador → inscripciones → check-in → en juego → terminado, o
@@ -285,6 +289,72 @@ paths:
         "204": { description: Confirmado }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/start:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [partidas]
+      operationId: startTournament
+      summary: Arranca el torneo (staff o más, desde el check-in)
+      responses:
+        "200": { $ref: "#/components/responses/Tournament" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/matches:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [partidas]
+      operationId: listMatches
+      summary: Partidas en orden de juego
+      security: [{}, { bearer: [] }]
+      responses:
+        "200":
+          description: Partidas
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Match" } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/standings:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [partidas]
+      operationId: standings
+      summary: Tabla de posiciones (solo ligas)
+      security: [{}, { bearer: [] }]
+      responses:
+        "200":
+          description: Tabla
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/StandingRow" } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/matches/{id}/report:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [partidas]
+      operationId: reportMatch
+      summary: Un jugador de la partida reporta el marcador (en orden A-B)
+      description: Si coincide con el del rival, la partida termina y el ganador avanza; si no, queda en disputa.
+      requestBody: { $ref: "#/components/requestBodies/Score" }
+      responses:
+        "200": { $ref: "#/components/responses/Match" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/matches/{id}/resolve:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [partidas]
+      operationId: resolveMatch
+      summary: La organización fija el resultado (staff o más)
+      requestBody: { $ref: "#/components/requestBodies/Score" }
+      responses:
+        "200": { $ref: "#/components/responses/Match" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /healthz:
     get:
       tags: [sistema]
@@ -350,6 +420,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
   requestBodies:
+    Score:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Score" }
     Tournament:
       required: true
       content:
@@ -366,6 +441,11 @@ components:
             properties:
               refresh_token: { type: string }
   responses:
+    Match:
+      description: Partida
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Match" }
     Tournament:
       description: Torneo
       content:
@@ -387,6 +467,62 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
   schemas:
+    Score:
+      type: object
+      required: [score_a, score_b]
+      additionalProperties: false
+      properties:
+        score_a: { type: integer, minimum: 0, maximum: 999 }
+        score_b: { type: integer, minimum: 0, maximum: 999 }
+    MatchStatus:
+      type: string
+      enum: [pending, ready, reported, disputed, completed, void]
+    Match:
+      type: object
+      required: [id, code, stage, round, position, status, bye, players, score, reported]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, description: "Código del motor: W1-1, L2-1, GF, R1-2" }
+        stage: { type: string, enum: [winners, losers, grand_final, league] }
+        round: { type: integer }
+        position: { type: integer }
+        status: { $ref: "#/components/schemas/MatchStatus" }
+        bye: { type: boolean }
+        players:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: object
+            required: [empty]
+            properties:
+              user_id: { type: string, format: uuid }
+              handle: { type: string }
+              empty: { type: boolean, description: El cupo nunca se llena (bye) }
+        score:
+          oneOf:
+            - $ref: "#/components/schemas/Score"
+            - type: "null"
+        winner_id: { type: string, format: uuid }
+        reported:
+          type: array
+          description: Quién ya reportó (A, B), sin revelar el marcador que dio
+          items: { type: boolean }
+    StandingRow:
+      type: object
+      required: [rank, user_id, handle, played, wins, draws, losses, points, score_for, score_against, score_diff]
+      properties:
+        rank: { type: integer }
+        user_id: { type: string, format: uuid }
+        handle: { type: string }
+        played: { type: integer }
+        wins: { type: integer }
+        draws: { type: integer }
+        losses: { type: integer }
+        points: { type: integer }
+        score_for: { type: integer }
+        score_against: { type: integer }
+        score_diff: { type: integer }
     Registration:
       type: object
       required: [user_id, handle, checked_in, registered_at]

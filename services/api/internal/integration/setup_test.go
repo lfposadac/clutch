@@ -22,6 +22,7 @@ import (
 
 	api "github.com/lfposadac/clutch/services/api"
 	"github.com/lfposadac/clutch/services/api/internal/adapters/crypto"
+	"github.com/lfposadac/clutch/services/api/internal/adapters/engine"
 	"github.com/lfposadac/clutch/services/api/internal/adapters/httpapi"
 	"github.com/lfposadac/clutch/services/api/internal/adapters/postgres"
 	"github.com/lfposadac/clutch/services/api/internal/app"
@@ -47,13 +48,17 @@ func setup(t *testing.T) *env {
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
 	require.NoError(t, postgres.Migrate(ctx, pool))
+	// TEST_ENGINE_URL apunta al motor Rust real; sin él se omiten las pruebas de partidas.
+	engineURL := os.Getenv("TEST_ENGINE_URL")
 	jwt, _, err := crypto.NewJWT("", 15*time.Minute)
 	require.NoError(t, err)
 	auth := &app.Auth{Users: postgres.Users{DB: pool}, Refresh: postgres.RefreshTokens{DB: pool},
 		Hasher: crypto.Argon2id{Memory: 1024, Time: 1, Threads: 1}, Tokens: jwt, Now: time.Now, RefreshTTL: time.Hour}
+	eng := engine.New(engineURL, os.Getenv("TEST_ENGINE_TOKEN"))
 	organizing := &app.Organizing{Orgs: postgres.Orgs{DB: pool}, Tournaments: postgres.Tournaments{DB: pool}, Now: time.Now}
-	h := httpapi.New(httpapi.Deps{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), DB: pool, Spec: api.Spec, Auth: auth, Tokens: jwt,
-		Organizing: organizing, Registering: &app.Registering{Organizing: organizing, Registrations: postgres.Registrations{DB: pool}}})
+	h := httpapi.New(httpapi.Deps{Log: slog.New(slog.NewTextHandler(testLog(), nil)), DB: pool, Spec: api.Spec, Auth: auth, Tokens: jwt,
+		Organizing: organizing, Registering: &app.Registering{Organizing: organizing, Registrations: postgres.Registrations{DB: pool}},
+		Playing: &app.Playing{Organizing: organizing, Brackets: postgres.Brackets{DB: pool}, Engine: eng, NewID: postgres.NewID}})
 	n := seq.Add(1) + time.Now().UnixNano()%1000*1000
 	return &env{t: t, h: h, pool: pool, ip: fmt.Sprintf("10.%d.%d.%d", n/65536%256, n/256%256, n%256)}
 }
@@ -110,3 +115,11 @@ func (e *env) player(handle string) map[string]any {
 }
 
 func jsonUnmarshal(b []byte, v any) error { return json.Unmarshal(b, v) }
+
+// testLog: con TEST_LOG=1 los registros del servidor salen por stderr.
+func testLog() io.Writer {
+	if os.Getenv("TEST_LOG") != "" {
+		return os.Stderr
+	}
+	return io.Discard
+}
