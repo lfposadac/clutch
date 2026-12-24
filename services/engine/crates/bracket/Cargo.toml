@@ -13,7 +13,7 @@ openapi = ["dep:utoipa"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-utoipa = { version = "5", optional = true }
+utoipa = { version = "6", optional = true }
 
 [dev-dependencies]
 proptest = "1"
