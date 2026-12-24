@@ -7,8 +7,8 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 | Pieza | Lenguaje | Estado |
 | --- | --- | --- |
 | Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
-| API (`services/api`) | Go | Esqueleto: salud, contrato OpenAPI, Swagger UI en `/docs`, migraciones |
-| Consola de organizadores (`apps/web`) | React + TypeScript | Pendiente |
+| API (`services/api`) | Go | Cuentas, organizaciones con roles, torneos, inscripciones con check-in, brackets, reporte de resultados, disputas y webhooks firmados; Swagger UI en `/docs` |
+| Consola de organizadores (`apps/web`) | React + TypeScript | Organizaciones, torneos, inscritos, arranque, bracket en vivo, disputas, liga y webhooks; tipos generados desde el contrato |
 | App de jugadores (`apps/mobile`) | Flutter | Pendiente |
 
 ## Probar el motor
@@ -17,6 +17,18 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 cd services/engine
 cargo test                      # incluye torneos simulados al azar
 cargo run -p engine-http        # http://localhost:8081/docs
+```
+
+## Probar la API
+
+Necesita PostgreSQL; las pruebas de partidas corren contra el motor real.
+
+```bash
+cd services/engine && PORT=8091 cargo run -p engine-http &
+cd services/api
+export TEST_DATABASE_URL=postgres://clutch:clutch@localhost:5432/clutch_test?sslmode=disable
+export TEST_ENGINE_URL=http://127.0.0.1:8091   # sin ella se omiten las pruebas de partidas
+go test -race ./...
 ```
 
 ## Todo junto
@@ -28,6 +40,8 @@ docker compose up --build   # API en http://localhost:8080/docs
 ## Documentación
 
 - [Arquitectura](docs/architecture.md) y [decisiones (ADR)](docs/adr/)
+- [Consola web: sesión, CSP e idiomas](docs/web.md)
+- [Webhooks: eventos y cómo verificar la firma](docs/webhooks.md)
 - [Modelo de amenazas](docs/threat-model.md) y [política de seguridad](SECURITY.md)
 - [Guía para agentes de IA](AGENTS.md)
 

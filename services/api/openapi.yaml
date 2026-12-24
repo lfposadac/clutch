@@ -13,11 +13,430 @@ servers:
 tags:
   - name: sistema
     description: Salud, contrato y documentación
+  - name: cuentas
+    description: >-
+      Registro, inicio de sesión y sesiones. Access token JWT (EdDSA) de 15 minutos y refresh
+      token rotativo de un solo uso: presentar uno ya usado revoca toda la sesión.
+  - name: organizaciones
+    description: >-
+      Organizaciones y sus miembros (dueño, admin, staff). Quien no es miembro recibe 404 en
+      los recursos de una organización: no se revela que existen.
+  - name: inscripciones
+    description: Inscripción, salida y check-in de jugadores. El cupo se respeta bajo bloqueo del torneo.
+  - name: partidas
+    description: >-
+      Arranque del torneo (el motor Rust arma el bracket con los jugadores que hicieron check-in,
+      con semillas al azar), reporte de resultados por ambos jugadores, disputas y tabla de liga.
+  - name: webhooks
+    description: >-
+      Eventos firmados hacia otros sistemas (por ejemplo LobbyCO). Cada entrega es un POST JSON con
+      `Clutch-Event`, `Clutch-Event-Id` y `Clutch-Signature: t=<unix>,v1=<hex>`, donde v1 es
+      HMAC-SHA256(secreto, "<t>.<cuerpo>"). El receptor compara en tiempo constante, rechaza firmas
+      de más de 5 minutos y usa `id` para no procesar dos veces un evento. Solo URLs https públicas;
+      reintentos con espera creciente durante ~22 horas. Ver docs/webhooks.md.
+  - name: torneos
+    description: >-
+      Torneos y sus estados (borrador → inscripciones → check-in → en juego → terminado, o
+      cancelado). Los borradores solo los ve la organización.
+security:
+  - bearer: []
 paths:
+  /v1/auth/register:
+    post:
+      tags: [cuentas]
+      operationId: register
+      security: []
+      description: Límite de 10 intentos por IP cada 5 minutos (compartido con el login).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201": { $ref: "#/components/responses/Session" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+  /v1/auth/login:
+    post:
+      tags: [cuentas]
+      operationId: login
+      security: []
+      description: El mismo error y el mismo tiempo de respuesta si el correo no existe o la contraseña no coincide.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+  /v1/auth/refresh:
+    post:
+      tags: [cuentas]
+      operationId: refresh
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/Refresh" }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/auth/logout:
+    post:
+      tags: [cuentas]
+      operationId: logout
+      security: []
+      description: Revoca la sesión del refresh token. Idempotente.
+      requestBody: { $ref: "#/components/requestBodies/Refresh" }
+      responses:
+        "204": { description: Sesión cerrada }
+  /v1/me:
+    get:
+      tags: [cuentas]
+      operationId: me
+      responses:
+        "200":
+          description: La cuenta de la sesión
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/orgs:
+    get:
+      tags: [organizaciones]
+      operationId: myOrgs
+      summary: Organizaciones de la sesión con su rol
+      responses:
+        "200":
+          description: Organizaciones
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Organization" } }
+        "401": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [organizaciones]
+      operationId: createOrg
+      summary: Crea una organización; quien la crea queda como dueño
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 3, maxLength: 60 }
+      responses:
+        "201":
+          description: Creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/members:
+    parameters: [{ $ref: "#/components/parameters/Org" }]
+    post:
+      tags: [organizaciones]
+      operationId: addMember
+      summary: Agrega o cambia el rol de un jugador por su alias
+      description: Admin o dueño. Solo un dueño nombra a otro dueño.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle, role]
+              additionalProperties: false
+              properties:
+                handle: { type: string }
+                role: { $ref: "#/components/schemas/Role" }
+      responses:
+        "204": { description: Hecho }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/tournaments:
+    parameters: [{ $ref: "#/components/parameters/Org" }]
+    get:
+      tags: [torneos]
+      operationId: orgTournaments
+      summary: Todos los torneos de la organización, borradores incluidos
+      responses:
+        "200": { $ref: "#/components/responses/TournamentList" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [torneos]
+      operationId: createTournament
+      summary: Crea un torneo en borrador (staff o más)
+      requestBody: { $ref: "#/components/requestBodies/Tournament" }
+      responses:
+        "201": { $ref: "#/components/responses/Tournament" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments:
+    get:
+      tags: [torneos]
+      operationId: publicTournaments
+      summary: Torneos públicos (sin borradores), por fecha de inicio
+      security: []
+      parameters:
+        - { name: game, in: query, schema: { $ref: "#/components/schemas/Game" } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/TournamentStatus" } }
+        - { name: region, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200": { $ref: "#/components/responses/TournamentList" }
+  /v1/tournaments/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [torneos]
+      operationId: getTournament
+      summary: Un torneo. Los borradores solo con sesión de un miembro.
+      security: [{}, { bearer: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Tournament" }
+        "404": { $ref: "#/components/responses/Problem" }
+    patch:
+      tags: [torneos]
+      operationId: updateTournament
+      summary: Reemplaza los datos del torneo (solo en borrador o inscripciones)
+      requestBody: { $ref: "#/components/requestBodies/Tournament" }
+      responses:
+        "200": { $ref: "#/components/responses/Tournament" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/status:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [torneos]
+      operationId: changeTournamentStatus
+      summary: Cambia el estado a mano
+      description: >-
+        Permitidos: borrador → inscripciones, inscripciones ⇄ check-in, y cancelar antes de
+        arrancar. "En juego" y "terminado" los fija el sistema.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              additionalProperties: false
+              properties:
+                status: { $ref: "#/components/schemas/TournamentStatus" }
+      responses:
+        "200": { $ref: "#/components/responses/Tournament" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/registrations:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [inscripciones]
+      operationId: listRegistrations
+      summary: Inscritos (alias y check-in; nunca correos)
+      security: [{}, { bearer: [] }]
+      responses:
+        "200":
+          description: Inscritos en orden de llegada
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Registration" } }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [inscripciones]
+      operationId: joinTournament
+      summary: Inscribirse (inscripciones abiertas y con cupo)
+      responses:
+        "201": { description: Inscrito }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/registrations/me:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    delete:
+      tags: [inscripciones]
+      operationId: leaveTournament
+      summary: Salirse del torneo antes de que arranque
+      responses:
+        "204": { description: Fuera }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/registrations/{user}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: user, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [inscripciones]
+      operationId: kickPlayer
+      summary: La organización saca a un jugador (staff o más)
+      responses:
+        "204": { description: Fuera }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/check-in:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [inscripciones]
+      operationId: checkIn
+      summary: Confirmar que juega (durante el check-in). Idempotente.
+      responses:
+        "204": { description: Confirmado }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/start:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [partidas]
+      operationId: startTournament
+      summary: Arranca el torneo (staff o más, desde el check-in)
+      responses:
+        "200": { $ref: "#/components/responses/Tournament" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/matches:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [partidas]
+      operationId: listMatches
+      summary: Partidas en orden de juego
+      security: [{}, { bearer: [] }]
+      responses:
+        "200":
+          description: Partidas
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Match" } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/tournaments/{id}/standings:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [partidas]
+      operationId: standings
+      summary: Tabla de posiciones (solo ligas)
+      security: [{}, { bearer: [] }]
+      responses:
+        "200":
+          description: Tabla
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/StandingRow" } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/matches/{id}/report:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [partidas]
+      operationId: reportMatch
+      summary: Un jugador de la partida reporta el marcador (en orden A-B)
+      description: Si coincide con el del rival, la partida termina y el ganador avanza; si no, queda en disputa.
+      requestBody: { $ref: "#/components/requestBodies/Score" }
+      responses:
+        "200": { $ref: "#/components/responses/Match" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/matches/{id}/resolve:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [partidas]
+      operationId: resolveMatch
+      summary: La organización fija el resultado (staff o más)
+      requestBody: { $ref: "#/components/requestBodies/Score" }
+      responses:
+        "200": { $ref: "#/components/responses/Match" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/webhooks:
+    parameters: [{ $ref: "#/components/parameters/Org" }]
+    get:
+      tags: [webhooks]
+      operationId: listWebhooks
+      summary: Webhooks de la organización (admin o dueño)
+      responses:
+        "200":
+          description: Webhooks, sin el secreto
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Webhook" } }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [webhooks]
+      operationId: createWebhook
+      summary: Registra un webhook (máximo 10 por organización)
+      description: El secreto de firma se devuelve solo en esta respuesta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, events]
+              additionalProperties: false
+              properties:
+                url: { type: string, format: uri, maxLength: 2048, description: "https y dominio público" }
+                events: { type: array, minItems: 1, items: { $ref: "#/components/schemas/EventType" } }
+      responses:
+        "201":
+          description: Webhook creado, con su secreto
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Webhook"
+                  - type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, example: whsec_… }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/webhooks/{webhook}:
+    parameters: [{ $ref: "#/components/parameters/Org" }, { $ref: "#/components/parameters/Webhook" }]
+    delete:
+      tags: [webhooks]
+      operationId: deleteWebhook
+      summary: Borra el webhook y sus entregas pendientes
+      responses:
+        "204": { description: Borrado }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/orgs/{org}/webhooks/{webhook}/deliveries:
+    parameters: [{ $ref: "#/components/parameters/Org" }, { $ref: "#/components/parameters/Webhook" }]
+    get:
+      tags: [webhooks]
+      operationId: webhookDeliveries
+      summary: Las últimas 50 entregas, para depurar
+      responses:
+        "200":
+          description: Entregas, de la más reciente a la más vieja
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Delivery" } }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /healthz:
     get:
       tags: [sistema]
       operationId: health
+      security: []
       summary: El proceso está vivo
       responses:
         "200":
@@ -29,6 +448,7 @@ paths:
     get:
       tags: [sistema]
       operationId: ready
+      security: []
       summary: Lista para recibir tráfico (base de datos accesible)
       responses:
         "200":
@@ -41,6 +461,7 @@ paths:
     get:
       tags: [sistema]
       operationId: openapi
+      security: []
       summary: Este contrato
       responses:
         "200":
@@ -51,6 +472,7 @@ paths:
     get:
       tags: [sistema]
       operationId: docs
+      security: []
       summary: Swagger UI
       responses:
         "200":
@@ -58,13 +480,241 @@ paths:
           content:
             text/html: {}
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Org:
+      name: org
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Webhook:
+      name: webhook
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  requestBodies:
+    Score:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Score" }
+    Tournament:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/TournamentInput" }
+    Refresh:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [refresh_token]
+            additionalProperties: false
+            properties:
+              refresh_token: { type: string }
   responses:
+    Match:
+      description: Partida
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Match" }
+    Tournament:
+      description: Torneo
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Tournament" }
+    TournamentList:
+      description: Torneos
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/Tournament" } }
+    Session:
+      description: Sesión nueva
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Session" }
     Problem:
       description: Error (RFC 9457)
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
   schemas:
+    EventType:
+      type: string
+      enum: [tournament.started, match.completed, tournament.completed]
+    Webhook:
+      type: object
+      required: [id, url, events, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        events: { type: array, items: { $ref: "#/components/schemas/EventType" } }
+        created_at: { type: string, format: date-time }
+    Delivery:
+      type: object
+      required: [id, event_id, event_type, status, attempts, last_status, last_error, next_attempt_at, delivered_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid }
+        event_type: { $ref: "#/components/schemas/EventType" }
+        status: { type: string, enum: [pending, delivered, failed] }
+        attempts: { type: integer }
+        last_status: { type: [integer, "null"] }
+        last_error: { type: [string, "null"] }
+        next_attempt_at: { type: string, format: date-time }
+        delivered_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    Score:
+      type: object
+      required: [score_a, score_b]
+      additionalProperties: false
+      properties:
+        score_a: { type: integer, minimum: 0, maximum: 999 }
+        score_b: { type: integer, minimum: 0, maximum: 999 }
+    MatchStatus:
+      type: string
+      enum: [pending, ready, reported, disputed, completed, void]
+    Match:
+      type: object
+      required: [id, code, stage, round, position, status, bye, players, score, reported]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, description: "Código del motor: W1-1, L2-1, GF, R1-2" }
+        stage: { type: string, enum: [winners, losers, grand_final, league] }
+        round: { type: integer }
+        position: { type: integer }
+        status: { $ref: "#/components/schemas/MatchStatus" }
+        bye: { type: boolean }
+        players:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: object
+            required: [empty]
+            properties:
+              user_id: { type: string, format: uuid }
+              handle: { type: string }
+              empty: { type: boolean, description: El cupo nunca se llena (bye) }
+        score:
+          oneOf:
+            - $ref: "#/components/schemas/Score"
+            - type: "null"
+        winner_id: { type: string, format: uuid }
+        reported:
+          type: array
+          description: Quién ya reportó (A, B), sin revelar el marcador que dio
+          items: { type: boolean }
+    StandingRow:
+      type: object
+      required: [rank, user_id, handle, played, wins, draws, losses, points, score_for, score_against, score_diff]
+      properties:
+        rank: { type: integer }
+        user_id: { type: string, format: uuid }
+        handle: { type: string }
+        played: { type: integer }
+        wins: { type: integer }
+        draws: { type: integer }
+        losses: { type: integer }
+        points: { type: integer }
+        score_for: { type: integer }
+        score_against: { type: integer }
+        score_diff: { type: integer }
+    Registration:
+      type: object
+      required: [user_id, handle, checked_in, registered_at]
+      properties:
+        user_id: { type: string, format: uuid }
+        handle: { type: string }
+        checked_in: { type: boolean }
+        registered_at: { type: string, format: date-time }
+    Role:
+      type: string
+      enum: [owner, admin, staff]
+    Organization:
+      type: object
+      required: [id, name, slug, role, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        created_at: { type: string, format: date-time }
+    Game:
+      type: string
+      enum: [valorant, league_of_legends, counter_strike_2, dota_2, free_fire, fortnite, ea_sports_fc, rocket_league, street_fighter_6, other]
+    Format:
+      type: string
+      enum: [single_elimination, double_elimination, round_robin]
+    TournamentStatus:
+      type: string
+      enum: [draft, registration, check_in, in_progress, completed, cancelled]
+    TournamentInput:
+      type: object
+      required: [name, game, format, region, max_players, starts_at]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 3, maxLength: 80 }
+        game: { $ref: "#/components/schemas/Game" }
+        format: { $ref: "#/components/schemas/Format" }
+        region:
+          type: string
+          description: Código de país ISO 3166-1 o latam
+          enum: [latam, co, mx, ar, cl, pe, ec, ve, uy, py, bo, cr, pa, gt, do, br]
+        rules: { type: string, maxLength: 5000 }
+        max_players: { type: integer, minimum: 2, maximum: 256, description: Hasta 32 en liga; mínimo 3 en eliminación doble }
+        starts_at: { type: string, format: date-time }
+    Tournament:
+      type: object
+      required: [id, org_id, org_name, name, game, format, status, region, rules, max_players, registered, starts_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        org_id: { type: string, format: uuid }
+        org_name: { type: string }
+        name: { type: string }
+        game: { $ref: "#/components/schemas/Game" }
+        format: { $ref: "#/components/schemas/Format" }
+        status: { $ref: "#/components/schemas/TournamentStatus" }
+        region: { type: string }
+        rules: { type: string }
+        max_players: { type: integer }
+        registered: { type: integer }
+        starts_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    RegisterRequest:
+      type: object
+      required: [email, handle, password]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        handle: { type: string, pattern: "^[A-Za-z0-9_.-]{3,24}$", description: Alias público del jugador }
+        password: { type: string, minLength: 10, maxLength: 128 }
+    Session:
+      type: object
+      required: [access_token, expires_at, refresh_token, token_type]
+      properties:
+        access_token: { type: string }
+        expires_at: { type: string, format: date-time }
+        refresh_token: { type: string }
+        token_type: { type: string, enum: [Bearer] }
+    User:
+      type: object
+      required: [id, email, handle, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        handle: { type: string }
+        created_at: { type: string, format: date-time }
     Status:
       type: object
       required: [status]
@@ -79,3 +729,12 @@ components:
         status: { type: integer }
         detail: { type: string }
         instance: { type: string, description: ID de la petición }
+        errors:
+          type: array
+          description: Un error por campo inválido
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
