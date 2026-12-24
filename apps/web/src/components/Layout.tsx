@@ -1,8 +1,10 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { clearSession, refreshToken } from '../api/session'
 import { useI18n } from '../i18n'
+import { Loading } from './ui'
 
 export function Layout() {
   const { t, lang, setLang } = useI18n()
@@ -39,7 +41,9 @@ export function Layout() {
         </div>
       </header>
       <main id="main" tabIndex={-1}>
-        <Outlet />
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   )
