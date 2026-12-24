@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:clutch_mobile/models/session.dart';
+import 'package:clutch_mobile/models/tournament.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
@@ -23,4 +24,6 @@ void expectFields(String schema, List<String> fields) {
 void main() {
   test('Session matches the contract', () => expectFields('Session', Session.fields));
   test('Me matches the contract', () => expectFields('User', Me.fields));
+  test('Tournament matches the contract', () => expectFields('Tournament', Tournament.fields));
+  test('Registration matches the contract', () => expectFields('Registration', Registration.fields));
 }

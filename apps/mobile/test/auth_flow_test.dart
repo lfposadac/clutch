@@ -73,7 +73,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
     await tester.pumpAndSettle();
-    expect(find.text('Hola, nova'), findsOneWidget);
+    expect(find.text('Torneos'), findsOneWidget);
   });
 
   testWidgets('restores a saved session on start and logs out', (tester) async {
@@ -92,7 +92,7 @@ void main() {
       }),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Hola, nova'), findsOneWidget);
+    expect(find.text('Torneos'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Salir'));
     await tester.pumpAndSettle();
@@ -101,7 +101,15 @@ void main() {
   });
 
   testWidgets('switches the interface to English', (tester) async {
-    await tester.pumpWidget(app((req) async => req.url.path == '/v1/me' ? json(200, me) : json(200, session)));
+    await tester.pumpWidget(
+      app(
+        (req) async => switch (req.url.path) {
+          '/v1/me' => json(200, me),
+          '/v1/tournaments' => json(200, []),
+          _ => json(200, session),
+        },
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, 'Correo'), 'nova@clutch.test');
     await tester.enterText(find.widgetWithText(TextFormField, 'Contraseña'), 'una-clave-larga');
@@ -109,7 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
-    expect(find.text('Hi, nova'), findsOneWidget);
     expect(find.text('Tournaments'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
   });
 }

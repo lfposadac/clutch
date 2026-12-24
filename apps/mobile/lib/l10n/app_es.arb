@@ -56,15 +56,6 @@
   "@logout": {
     "description": "logout"
   },
-  "hello": "Hola, {handle}",
-  "@hello": {
-    "description": "hello",
-    "placeholders": {
-      "handle": {
-        "type": "String"
-      }
-    }
-  },
   "retry": "Reintentar",
   "@retry": {
     "description": "retry"
@@ -80,5 +71,130 @@
   "language": "English",
   "@language": {
     "description": "language"
+  },
+  "allGames": "Todos",
+  "@allGames": {
+    "description": "allGames"
+  },
+  "noTournaments": "No hay torneos abiertos para este filtro.",
+  "@noTournaments": {
+    "description": "noTournaments"
+  },
+  "players": "{registered}/{max} jugadores",
+  "@players": {
+    "description": "players",
+    "placeholders": {
+      "registered": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "by": "Organiza {org}",
+  "@by": {
+    "description": "by",
+    "placeholders": {
+      "org": {
+        "type": "String"
+      }
+    }
+  },
+  "startsAt": "Inicio",
+  "@startsAt": {
+    "description": "startsAt"
+  },
+  "rules": "Reglamento",
+  "@rules": {
+    "description": "rules"
+  },
+  "noRules": "Sin reglamento publicado.",
+  "@noRules": {
+    "description": "noRules"
+  },
+  "registerAction": "Inscribirme",
+  "@registerAction": {
+    "description": "registerAction"
+  },
+  "withdrawAction": "Retirarme",
+  "@withdrawAction": {
+    "description": "withdrawAction"
+  },
+  "checkInAction": "Hacer check-in",
+  "@checkInAction": {
+    "description": "checkInAction"
+  },
+  "youAreIn": "Estás inscrito",
+  "@youAreIn": {
+    "description": "youAreIn"
+  },
+  "youCheckedIn": "Check-in hecho: juegas cuando arranque",
+  "@youCheckedIn": {
+    "description": "youCheckedIn"
+  },
+  "checkInPending": "Falta tu check-in: sin él no juegas",
+  "@checkInPending": {
+    "description": "checkInPending"
+  },
+  "full": "Cupo lleno",
+  "@full": {
+    "description": "full"
+  },
+  "confirmWithdraw": "¿Retirarte del torneo?",
+  "@confirmWithdraw": {
+    "description": "confirmWithdraw"
+  },
+  "cancel": "Cancelar",
+  "@cancel": {
+    "description": "cancel"
+  },
+  "confirm": "Sí, retirarme",
+  "@confirm": {
+    "description": "confirm"
+  },
+  "registeredPlayers": "Inscritos",
+  "@registeredPlayers": {
+    "description": "registeredPlayers"
+  },
+  "otherGame": "Otro",
+  "@otherGame": {
+    "description": "otherGame"
+  },
+  "status_registration": "Inscripciones",
+  "@status_registration": {
+    "description": "status_registration"
+  },
+  "status_check_in": "Check-in",
+  "@status_check_in": {
+    "description": "status_check_in"
+  },
+  "status_in_progress": "En juego",
+  "@status_in_progress": {
+    "description": "status_in_progress"
+  },
+  "status_completed": "Terminado",
+  "@status_completed": {
+    "description": "status_completed"
+  },
+  "status_cancelled": "Cancelado",
+  "@status_cancelled": {
+    "description": "status_cancelled"
+  },
+  "status_draft": "Borrador",
+  "@status_draft": {
+    "description": "status_draft"
+  },
+  "format_single_elimination": "Eliminación simple",
+  "@format_single_elimination": {
+    "description": "format_single_elimination"
+  },
+  "format_double_elimination": "Eliminación doble",
+  "@format_double_elimination": {
+    "description": "format_double_elimination"
+  },
+  "format_round_robin": "Liga",
+  "@format_round_robin": {
+    "description": "format_round_robin"
   }
 }
