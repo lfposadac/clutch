@@ -1,6 +1,7 @@
 package config
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -26,7 +27,7 @@ func TestProductionRejectsInsecureSettings(t *testing.T) {
 	}
 
 	t.Setenv("ENGINE_URL", "https://engine.example")
-	t.Setenv("ENGINE_TOKEN", "0123456789abcdef0123456789abcdef")
+	t.Setenv("ENGINE_TOKEN", strings.Repeat("t", 32)) // 32 caracteres: el mínimo en producción
 	t.Setenv("DATABASE_URL", "postgres://u:p@db/clutch?sslmode=require")
 	t.Setenv("CORS_ORIGINS", "https://clutch.example")
 	t.Setenv("JWT_PRIVATE_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
