@@ -1,5 +1,5 @@
 # Imagen del motor: compilación estática y ejecución sin shell ni root.
-FROM rust:1.97-slim AS build
+FROM rust:1.100-slim AS build
 WORKDIR /src
 # utoipa-swagger-ui descarga Swagger UI con curl al compilar. Solo en esta
 # etapa: la imagen final sigue sin shell ni herramientas.
