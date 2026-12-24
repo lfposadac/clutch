@@ -189,7 +189,7 @@ async fn health() -> &'static str {
     responses(
         (status = 200, body = Bracket, description = "Partidas en orden de juego"),
         (status = 400, body = ErrorBody, description = "Participantes inválidos"),
-        (status = 401, body = ErrorBody),
+        (status = 401, body = ErrorBody, description = "Falta el token del motor o no coincide"),
         (status = 413, description = "Cuerpo de más de 64 KiB"),
     )
 )]
@@ -208,9 +208,9 @@ async fn create_bracket(
     request_body = StandingsRequest,
     security(("token" = [])),
     responses(
-        (status = 200, body = Vec<StandingRow>),
-        (status = 400, body = ErrorBody),
-        (status = 401, body = ErrorBody),
+        (status = 200, body = Vec<StandingRow>, description = "Tabla ordenada por puntos y desempates"),
+        (status = 400, body = ErrorBody, description = "Resultados con participantes desconocidos o marcadores inválidos"),
+        (status = 401, body = ErrorBody, description = "Falta el token del motor o no coincide"),
     )
 )]
 async fn compute_standings(
