@@ -20,11 +20,23 @@ La renovación lleva **una sola petición en vuelo**. Si varias consultas encuen
 
 Cambio aceptado: con un XSS, un atacante podría leer el refresh token de `sessionStorage`. Lo mitigan la CSP estricta (`script-src 'self'`, sin scripts en línea ni de terceros), la ausencia de analítica o SDK externos y la rotación con detección de reutilización. Una cookie `HttpOnly` necesitaría que la API y la web compartan dominio, y en los planes gratuitos previstos no es así.
 
+## Diseño
+
+La consola se mira con los ojos de quien juega y organiza torneos, no con los de un panel administrativo. Toma el lenguaje de las plataformas de competencia (FACEIT, start.gg) y de las transmisiones de ligas:
+
+- **Fondo azul noche y naranja de acento.** El naranja marca lo que importa en una partida: la acción principal, el ganador de cada cruce, el campeón y el estado «En juego», con un punto que late (se detiene con `prefers-reduced-motion`).
+- **Títulos condensados en mayúsculas** (Barlow Condensed), como los marcadores en pantalla. El texto corrido sigue en Space Grotesk.
+- **Cada juego con su color.** Las tarjetas y la portada del torneo llevan una franja con la sigla y el color del juego (`GAME_ART` en `labels.ts`). No se usan logos ni arte de los juegos: son marcas de terceros. La franja es decorativa; el nombre del juego va siempre en texto.
+- **Cupos a la vista.** Cada tarjeta muestra inscritos contra cupo con un `<meter>`.
+- **Bracket de transmisión.** Las líneas unen cada ronda con la siguiente y el ganador de cada cruce queda resaltado con una barra.
+
+El contraste AA de los colores base lo verifica `src/contrast.test.ts`.
+
 ## Seguridad del navegador
 
 - CSP en `<meta>` para cualquier hosting estático. En Cloudflare Pages se envía además como cabecera desde `public/_headers`, junto con `frame-ancestors 'none'`, HSTS y `nosniff`.
 - `connect-src` admite solo el propio origen y la API (`VITE_API_URL`).
-- Sin cookies, sin analítica, sin fuentes externas: la fuente (Space Grotesk) va empaquetada.
+- Sin cookies, sin analítica, sin fuentes externas: las fuentes (Space Grotesk y Barlow Condensed) van empaquetadas.
 
 ## Idiomas
 

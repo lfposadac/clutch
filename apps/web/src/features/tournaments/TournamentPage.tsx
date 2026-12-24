@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { unwrap } from '../../api/unwrap'
 import type { TournamentStatus } from '../../api/types'
-import { ErrorNote, Loading, PageHead } from '../../components/ui'
+import { ErrorNote, Loading } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import type { MessageKey } from '../../i18n/es'
 import { orgTournamentsKey } from '../orgs/OrgPage'
 import { formatDate, gameName } from './labels'
+import { GameBanner } from '../../components/GameBanner'
 import { StatusTag } from './StatusTag'
 import { Bracket, MatchCard } from '../bracket/Bracket'
 import { champion } from '../bracket/group'
@@ -70,9 +71,14 @@ export default function TournamentPage() {
 
   return (
     <>
-      <PageHead title={tour.name}>
-        <StatusTag status={tour.status} />
-      </PageHead>
+      <header className="hero">
+        <GameBanner game={tour.game} size="hero" />
+        <div className="hero-body">
+          <p className="game-name">{gameName(tour.game, t)}</p>
+          <h1>{tour.name}</h1>
+          <StatusTag status={tour.status} />
+        </div>
+      </header>
       <dl className="facts">
         <div><dt>{t('t.game')}</dt><dd>{gameName(tour.game, t)}</dd></div>
         <div><dt>{t('t.format')}</dt><dd>{t(`format.${tour.format}`)}</dd></div>

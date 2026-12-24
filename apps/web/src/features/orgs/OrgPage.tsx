@@ -7,6 +7,7 @@ import type { TournamentInput } from '../../api/types'
 import { ErrorNote, Loading, PageHead } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { formatDate, gameName } from '../tournaments/labels'
+import { GameBanner } from '../../components/GameBanner'
 import { StatusTag } from '../tournaments/StatusTag'
 import { TournamentForm } from '../tournaments/TournamentForm'
 import { orgsKey } from './OrgsPage'
@@ -64,17 +65,27 @@ export default function OrgPage() {
       ) : (
         <ul className="cards">
           {tournaments.data.map((tour) => (
-            <li key={tour.id} className="card">
-              <Link to={`/tournaments/${tour.id}`}>
-                <h3>{tour.name}</h3>
-              </Link>
-              <p className="muted">
-                {gameName(tour.game, t)} · {t(`format.${tour.format}`)}
-              </p>
-              <p className="muted">
-                {formatDate(tour.starts_at, lang)} · {tour.registered}/{tour.max_players} {t('t.players')}
-              </p>
-              <StatusTag status={tour.status} />
+            <li key={tour.id} className="card tournament-card">
+              <GameBanner game={tour.game} />
+              <div className="card-body">
+                <div className="card-top">
+                  <p className="game-name">{gameName(tour.game, t)}</p>
+                  <StatusTag status={tour.status} />
+                </div>
+                <Link to={`/tournaments/${tour.id}`} className="card-link">
+                  <h3>{tour.name}</h3>
+                </Link>
+                <p className="muted">
+                  {t(`format.${tour.format}`)} · {formatDate(tour.starts_at, lang)}
+                </p>
+                <div className="slots">
+                  <meter min={0} max={tour.max_players} value={tour.registered}
+                    aria-label={`${tour.registered}/${tour.max_players} ${t('t.players')}`} />
+                  <span>
+                    {tour.registered}/{tour.max_players} {t('t.players')}
+                  </span>
+                </div>
+              </div>
             </li>
           ))}
         </ul>

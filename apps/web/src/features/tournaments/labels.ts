@@ -27,3 +27,20 @@ export function formatDate(iso: string, lang: string) {
 // <input type="datetime-local"> trabaja en hora local sin zona; la API, en ISO 8601.
 export const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 export const fromLocalInput = (v: string) => new Date(v).toISOString()
+
+/**
+ * Identidad visual de cada juego en las tarjetas: una sigla y un color de
+ * acento. No se usan logos ni arte de los juegos (son marcas de terceros).
+ */
+export const GAME_ART: Record<Game, { abbr: string; color: string }> = {
+  valorant: { abbr: 'VAL', color: '#ff4655' },
+  league_of_legends: { abbr: 'LOL', color: '#c8a24a' },
+  counter_strike_2: { abbr: 'CS2', color: '#e8a33d' },
+  dota_2: { abbr: 'DOTA', color: '#d0402f' },
+  free_fire: { abbr: 'FF', color: '#ffb703' },
+  fortnite: { abbr: 'FN', color: '#a35bd6' },
+  ea_sports_fc: { abbr: 'FC', color: '#1ed66f' },
+  rocket_league: { abbr: 'RL', color: '#2f9bff' },
+  street_fighter_6: { abbr: 'SF6', color: '#ff3fa4' },
+  other: { abbr: 'GG', color: '#7c8bb3' },
+}
