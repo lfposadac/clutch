@@ -1,0 +1,22 @@
+{
+  "@@locale": "en",
+  "appTagline": "Esports tournaments without spreadsheets",
+  "login": "Log in",
+  "register": "Create account",
+  "email": "Email",
+  "password": "Password",
+  "handle": "Handle",
+  "handleHint": "Public, 3 to 24 letters, digits, dot, dash or underscore",
+  "passwordHint": "At least 10 characters",
+  "noAccount": "Don't have an account? Create one",
+  "haveAccount": "Already have an account? Log in",
+  "required": "Required",
+  "invalidEmail": "Invalid email",
+  "networkError": "Can't reach Clutch. Check your connection and try again.",
+  "logout": "Log out",
+  "hello": "Hi, {handle}",
+  "retry": "Retry",
+  "loading": "Loading…",
+  "tournaments": "Tournaments",
+  "language": "Español"
+}
