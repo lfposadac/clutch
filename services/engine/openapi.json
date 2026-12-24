@@ -62,7 +62,7 @@
             }
           },
           "401": {
-            "description": "",
+            "description": "Falta el token del motor o no coincide",
             "content": {
               "application/json": {
                 "schema": {
@@ -101,7 +101,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Tabla ordenada por puntos y desempates",
             "content": {
               "application/json": {
                 "schema": {
@@ -114,7 +114,7 @@
             }
           },
           "400": {
-            "description": "",
+            "description": "Resultados con participantes desconocidos o marcadores inválidos",
             "content": {
               "application/json": {
                 "schema": {
@@ -124,7 +124,7 @@
             }
           },
           "401": {
-            "description": "",
+            "description": "Falta el token del motor o no coincide",
             "content": {
               "application/json": {
                 "schema": {
@@ -270,10 +270,10 @@
           "loser_to": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Link"
               },
               {
-                "$ref": "#/components/schemas/Link"
+                "type": "null"
               }
             ]
           },
@@ -299,10 +299,10 @@
           "winner_to": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Link"
               },
               {
-                "$ref": "#/components/schemas/Link"
+                "type": "null"
               }
             ]
           }
@@ -361,10 +361,10 @@
           "source": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Source"
               },
               {
-                "$ref": "#/components/schemas/Source"
+                "type": "null"
               }
             ]
           }
