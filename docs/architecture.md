@@ -29,6 +29,7 @@ flowchart LR
 ## Decisiones
 
 - **Microservicios, pero solo dos.** El motor de brackets es lógica pura, intensiva en reglas y fácil de probar con propiedades; vive aparte en Rust, sin estado. Todo lo que tiene datos y permisos vive en la API de Go. Ver [ADR 0001](adr/0001-api-go-y-motor-rust.md).
+- **El motor genera, la API juega.** El motor arma el bracket una vez al arrancar; el avance de cada partida lo hace el dominio de la API en una transacción. Los dos jugadores reportan y la organización decide las disputas. Ver [ADR 0003](adr/0003-reporte-de-resultados.md).
 - **Arquitectura hexagonal en la API**: el dominio no conoce HTTP ni SQL; los adaptadores (HTTP, PostgreSQL, motor, webhooks) implementan puertos. Distinto de Órbita, que es un monolito modular con handlers delgados.
 - **Contrato primero**: cada servicio publica su OpenAPI y su Swagger UI; los clientes generan sus tipos desde ahí.
 - **Eventos con outbox**: el cambio de estado y el evento se guardan en la misma transacción; un repartidor los entrega como webhooks firmados con reintentos. Nunca se pierde ni se inventa un evento.

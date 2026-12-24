@@ -1,0 +1,16 @@
+import type { components } from './schema'
+
+type S = components['schemas']
+export type Tournament = S['Tournament']
+export type TournamentInput = S['TournamentInput']
+export type TournamentStatus = S['TournamentStatus']
+export type Game = S['Game']
+export type Format = S['Format']
+export type Region = TournamentInput['region']
+export type Registration = S['Registration']
+export type Organization = S['Organization']
+export type Match = S['Match']
+export type StandingRow = S['StandingRow']
+export type Webhook = S['Webhook']
+export type Delivery = S['Delivery']
+export type EventType = S['EventType']
