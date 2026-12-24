@@ -196,5 +196,156 @@
   "format_round_robin": "Liga",
   "@format_round_robin": {
     "description": "format_round_robin"
+  },
+  "viewMatches": "Ver partidas",
+  "@viewMatches": {
+    "description": "viewMatches"
+  },
+  "matches": "Partidas",
+  "@matches": {
+    "description": "matches"
+  },
+  "standings": "Tabla",
+  "@standings": {
+    "description": "standings"
+  },
+  "noMatches": "Todavía no hay partidas.",
+  "@noMatches": {
+    "description": "noMatches"
+  },
+  "myMatch": "Tu partida",
+  "@myMatch": {
+    "description": "myMatch"
+  },
+  "vs": "vs",
+  "@vs": {
+    "description": "vs"
+  },
+  "bye": "Pasa directo",
+  "@bye": {
+    "description": "bye"
+  },
+  "reportScore": "Reportar resultado",
+  "@reportScore": {
+    "description": "reportScore"
+  },
+  "reportTitle": "Resultado de {code}",
+  "@reportTitle": {
+    "description": "reportTitle",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreOf": "Puntos de {handle}",
+  "@scoreOf": {
+    "description": "scoreOf",
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "send": "Enviar",
+  "@send": {
+    "description": "send"
+  },
+  "waitingOpponent": "Reportaste; falta tu rival. Si coinciden, la partida termina.",
+  "@waitingOpponent": {
+    "description": "waitingOpponent"
+  },
+  "disputedNote": "Los reportes no coinciden: decide la organización.",
+  "@disputedNote": {
+    "description": "disputedNote"
+  },
+  "invalidScore": "Escribe un número de 0 a 999",
+  "@invalidScore": {
+    "description": "invalidScore"
+  },
+  "stage_winners": "Llave de ganadores",
+  "@stage_winners": {
+    "description": "stage_winners"
+  },
+  "stage_losers": "Llave de perdedores",
+  "@stage_losers": {
+    "description": "stage_losers"
+  },
+  "stage_grand_final": "Gran final",
+  "@stage_grand_final": {
+    "description": "stage_grand_final"
+  },
+  "stage_league": "Liga",
+  "@stage_league": {
+    "description": "stage_league"
+  },
+  "roundN": "Ronda {round}",
+  "@roundN": {
+    "description": "roundN",
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "match_pending": "Esperando jugadores",
+  "@match_pending": {
+    "description": "match_pending"
+  },
+  "match_ready": "Por jugar",
+  "@match_ready": {
+    "description": "match_ready"
+  },
+  "match_reported": "Reportada",
+  "@match_reported": {
+    "description": "match_reported"
+  },
+  "match_disputed": "En disputa",
+  "@match_disputed": {
+    "description": "match_disputed"
+  },
+  "match_completed": "Terminada",
+  "@match_completed": {
+    "description": "match_completed"
+  },
+  "match_void": "Sin partida",
+  "@match_void": {
+    "description": "match_void"
+  },
+  "col_rank": "#",
+  "@col_rank": {
+    "description": "col_rank"
+  },
+  "col_player": "Jugador",
+  "@col_player": {
+    "description": "col_player"
+  },
+  "col_played": "PJ",
+  "@col_played": {
+    "description": "col_played"
+  },
+  "col_wins": "G",
+  "@col_wins": {
+    "description": "col_wins"
+  },
+  "col_draws": "E",
+  "@col_draws": {
+    "description": "col_draws"
+  },
+  "col_losses": "P",
+  "@col_losses": {
+    "description": "col_losses"
+  },
+  "col_points": "Pts",
+  "@col_points": {
+    "description": "col_points"
+  },
+  "col_diff": "Dif",
+  "@col_diff": {
+    "description": "col_diff"
+  },
+  "standingsLegend": "PJ jugadas, G ganadas, E empatadas, P perdidas, Pts puntos, Dif diferencia",
+  "@standingsLegend": {
+    "description": "standingsLegend"
   }
 }
