@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'features/auth/auth_screen.dart';
+import 'features/tournaments/matches_screen.dart';
 import 'features/tournaments/tournament_screen.dart';
 import 'features/tournaments/tournaments_screen.dart';
 import 'l10n/app_localizations.dart';
@@ -39,6 +40,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/tournaments/:id',
         builder: (_, s) => TournamentScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/tournaments/:id/matches',
+        builder: (_, s) =>
+            MatchesScreen(id: s.pathParameters['id']!, league: s.uri.queryParameters['format'] == 'round_robin'),
       ),
     ],
   );

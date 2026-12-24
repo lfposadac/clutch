@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/problem.dart';
@@ -120,6 +121,12 @@ class _TournamentScreenState extends ConsumerState<TournamentScreen> {
                             onPressed: _busy ? null : () => _run(a),
                             child: Text(a == PlayerAction.register ? t.registerAction : t.checkInAction),
                           ),
+                  ),
+                if (tour.status == 'in_progress' || tour.status == 'completed')
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/tournaments/${tour.id}/matches?format=${tour.format}'),
+                    icon: const Icon(Icons.sports_esports),
+                    label: Text(t.viewMatches),
                   ),
                 const SizedBox(height: 16),
                 Text(t.rules, style: Theme.of(context).textTheme.titleSmall),
