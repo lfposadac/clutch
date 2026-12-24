@@ -147,7 +147,8 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: dart format --line-length 120 --output=none --set-exit-if-changed lib test
+      # Solo archivos versionados: los de gen-l10n se generan y no se revisan.
+      - run: dart format --line-length 120 --output=none --set-exit-if-changed $(git ls-files '*.dart')
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --release --dart-define=API_URL=https://api.clutch.example
