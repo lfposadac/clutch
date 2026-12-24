@@ -9,7 +9,7 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 | Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
 | API (`services/api`) | Go | Cuentas, organizaciones con roles, torneos, inscripciones con check-in, brackets, reporte de resultados, disputas y webhooks firmados; Swagger UI en `/docs` |
 | Consola de organizadores (`apps/web`) | React + TypeScript | Organizaciones, torneos, inscritos, arranque, bracket en vivo, disputas, liga y webhooks; tipos generados desde el contrato |
-| App de jugadores (`apps/mobile`) | Flutter | Pendiente |
+| App de jugadores (`apps/mobile`) | Flutter | Cuenta y sesión segura; torneos y partidas en camino |
 
 ## Probar el motor
 
@@ -41,6 +41,7 @@ docker compose up --build   # API en http://localhost:8080/docs
 
 - [Arquitectura](docs/architecture.md) y [decisiones (ADR)](docs/adr/)
 - [Consola web: sesión, CSP e idiomas](docs/web.md)
+- [App de jugadores: sesión, contrato y red](docs/mobile.md)
 - [Webhooks: eventos y cómo verificar la firma](docs/webhooks.md)
 - [Modelo de amenazas](docs/threat-model.md) y [política de seguridad](SECURITY.md)
 - [Guía para agentes de IA](AGENTS.md)

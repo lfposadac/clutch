@@ -1,0 +1,84 @@
+{
+  "@@locale": "es",
+  "appTagline": "Torneos de esports sin hojas de cálculo",
+  "@appTagline": {
+    "description": "appTagline"
+  },
+  "login": "Entrar",
+  "@login": {
+    "description": "login"
+  },
+  "register": "Crear cuenta",
+  "@register": {
+    "description": "register"
+  },
+  "email": "Correo",
+  "@email": {
+    "description": "email"
+  },
+  "password": "Contraseña",
+  "@password": {
+    "description": "password"
+  },
+  "handle": "Alias",
+  "@handle": {
+    "description": "handle"
+  },
+  "handleHint": "Público, 3 a 24 letras, números, punto, guion o guion bajo",
+  "@handleHint": {
+    "description": "handleHint"
+  },
+  "passwordHint": "Mínimo 10 caracteres",
+  "@passwordHint": {
+    "description": "passwordHint"
+  },
+  "noAccount": "¿No tienes cuenta? Crear una",
+  "@noAccount": {
+    "description": "noAccount"
+  },
+  "haveAccount": "¿Ya tienes cuenta? Entrar",
+  "@haveAccount": {
+    "description": "haveAccount"
+  },
+  "required": "Obligatorio",
+  "@required": {
+    "description": "required"
+  },
+  "invalidEmail": "Correo inválido",
+  "@invalidEmail": {
+    "description": "invalidEmail"
+  },
+  "networkError": "Sin conexión con Clutch. Revisa tu internet e inténtalo de nuevo.",
+  "@networkError": {
+    "description": "networkError"
+  },
+  "logout": "Salir",
+  "@logout": {
+    "description": "logout"
+  },
+  "hello": "Hola, {handle}",
+  "@hello": {
+    "description": "hello",
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "retry": "Reintentar",
+  "@retry": {
+    "description": "retry"
+  },
+  "loading": "Cargando…",
+  "@loading": {
+    "description": "loading"
+  },
+  "tournaments": "Torneos",
+  "@tournaments": {
+    "description": "tournaments"
+  },
+  "language": "English",
+  "@language": {
+    "description": "language"
+  }
+}
