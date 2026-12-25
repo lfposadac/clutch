@@ -4,6 +4,13 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 
 > En construcción, PR por PR. El diseño está en [docs/architecture.md](docs/architecture.md).
 
+<table>
+  <tr>
+    <td><img src="docs/img/torneos.png" alt="Torneos de una organización, cada uno con el color y la sigla de su juego"></td>
+    <td><img src="docs/img/bracket.png" alt="Bracket de doble eliminación terminado, con el campeón"></td>
+  </tr>
+</table>
+
 | Pieza | Lenguaje | Estado |
 | --- | --- | --- |
 | Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
@@ -44,6 +51,5 @@ docker compose up --build   # API en http://localhost:8080/docs
 - [App de jugadores: sesión, contrato y red](docs/mobile.md)
 - [Webhooks: eventos y cómo verificar la firma](docs/webhooks.md)
 - [Modelo de amenazas](docs/threat-model.md) y [política de seguridad](SECURITY.md)
-- [Guía para agentes de IA](AGENTS.md)
 
 Hecho por Luis Fernando Posada Cano.
