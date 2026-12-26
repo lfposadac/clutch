@@ -4,7 +4,7 @@ import { champion, group } from './group'
 
 const m = (code: string, stage: string, round: number, position: number, extra: Partial<Match> = {}): Match => ({
   id: code, code, stage: stage as Match['stage'], round, position, status: 'pending', bye: false,
-  players: [{ empty: false }, { empty: false }], score: null, reported: [false, false], ...extra,
+  players: [{ empty: false }, { empty: false }], score: null, reported: [false, false], resolution: null, ...extra,
 })
 
 describe('group', () => {

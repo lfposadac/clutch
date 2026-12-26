@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/lfposadac/clutch/services/api/internal/domain"
 )
@@ -25,6 +26,14 @@ type matchOut struct {
 	WinnerID string             `json:"winner_id,omitempty"`
 	// Reported dice quién ya reportó, sin mostrar el marcador que dio.
 	Reported [2]bool `json:"reported"`
+	// Resolution: la organización fijó el resultado (bitácora de resoluciones).
+	Resolution *resolutionOut `json:"resolution"`
+}
+
+type resolutionOut struct {
+	UserID string    `json:"user_id,omitempty"`
+	Handle string    `json:"handle,omitempty"`
+	At     time.Time `json:"at"`
 }
 
 func toMatch(m *domain.Match) matchOut {
@@ -32,6 +41,9 @@ func toMatch(m *domain.Match) matchOut {
 		Bye: m.Bye, Score: m.Score, WinnerID: m.WinnerID, Reported: [2]bool{m.Reports[0] != nil, m.Reports[1] != nil}}
 	for i, s := range m.Slots {
 		out.Players[i] = playerOut{UserID: s.UserID, Handle: s.Handle, Empty: s.Empty}
+	}
+	if m.ResolvedAt != nil {
+		out.Resolution = &resolutionOut{UserID: m.ResolvedBy, Handle: m.ResolvedByHandle, At: *m.ResolvedAt}
 	}
 	return out
 }

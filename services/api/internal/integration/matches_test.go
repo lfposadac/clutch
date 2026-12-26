@@ -2,6 +2,7 @@ package integration
 
 import (
 	"os"
+	"strings"
 	"sync"
 	"testing"
 
@@ -126,6 +127,11 @@ func TestDisputesAndPermissions(t *testing.T) {
 	e.expect(e.do("POST", "/v1/matches/"+mid+"/resolve", outsider, map[string]any{"score_a": 3, "score_b": 0}), 404)
 	r = e.expect(e.do("POST", "/v1/matches/"+mid+"/resolve", owner, map[string]any{"score_a": 0, "score_b": 3}), 200).obj()
 	assert.Equal(t, "completed", r["status"])
+	// Bitácora de resoluciones: queda quién de la organización decidió y cuándo.
+	res, ok := r["resolution"].(map[string]any)
+	require.True(t, ok, "la partida resuelta trae su resolución")
+	assert.True(t, strings.HasPrefix(res["handle"].(string), "org_"), "el alias de quien resolvió")
+	assert.NotEmpty(t, res["at"])
 	e.expect(e.do("POST", "/v1/matches/"+mid+"/resolve", owner, map[string]any{"score_a": 3, "score_b": 0}), 409)
 	e.expect(e.do("POST", "/v1/matches/00000000-0000-4000-8000-000000000000/report", owner, map[string]any{"score_a": 1, "score_b": 0}), 404)
 }

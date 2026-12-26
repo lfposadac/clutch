@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
+	"time"
 
 	"github.com/lfposadac/clutch/services/api/internal/domain"
 )
@@ -125,7 +126,7 @@ func (p *Playing) Resolve(ctx context.Context, userID, matchID string, s domain.
 		if err := inProgress(t); err != nil {
 			return err
 		}
-		return b.Resolve(m, s)
+		return b.Resolve(m, s, userID, time.Now().UTC())
 	})
 	return out, err
 }

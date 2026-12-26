@@ -586,7 +586,7 @@ components:
       enum: [pending, ready, reported, disputed, completed, void]
     Match:
       type: object
-      required: [id, code, stage, round, position, status, bye, players, score, reported]
+      required: [id, code, stage, round, position, status, bye, players, score, reported, resolution]
       properties:
         id: { type: string, format: uuid }
         code: { type: string, description: "Código del motor: W1-1, L2-1, GF, R1-2" }
@@ -615,6 +615,16 @@ components:
           type: array
           description: Quién ya reportó (A, B), sin revelar el marcador que dio
           items: { type: boolean }
+        resolution:
+          description: La organización fijó el resultado (bitácora de resoluciones); null si salió de los reportes
+          oneOf:
+            - type: object
+              required: [at]
+              properties:
+                user_id: { type: string, format: uuid }
+                handle: { type: string }
+                at: { type: string, format: date-time }
+            - type: "null"
     StandingRow:
       type: object
       required: [rank, user_id, handle, played, wins, draws, losses, points, score_for, score_against, score_diff]

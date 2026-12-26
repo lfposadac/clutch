@@ -2,6 +2,7 @@ package domain
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,7 +39,9 @@ func TestReportAgreeAdvancesWinner(t *testing.T) {
 	assert.Equal(t, "p2", final.Slots[1].UserID)
 	assert.Equal(t, MatchReady, final.Status)
 
-	require.NoError(t, b.Resolve(final, Score{0, 3}))
+	require.NoError(t, b.Resolve(final, Score{0, 3}, "org", time.Unix(0, 0)))
+	assert.Equal(t, "org", final.ResolvedBy, "la resolución queda registrada")
+	require.NotNil(t, final.ResolvedAt)
 	assert.True(t, b.Done())
 	assert.Equal(t, "p2", b.Champion())
 	assert.Error(t, b.Report(final, "p1", Score{1, 0}), "ya tiene resultado")
@@ -51,7 +54,7 @@ func TestDisagreementIsADispute(t *testing.T) {
 	require.NoError(t, b.Report(semi, "p3", Score{0, 2}))
 	assert.Equal(t, MatchDisputed, semi.Status)
 	assert.ErrorContains(t, b.Report(semi, "p2", Score{2, 0}), "disputa")
-	require.NoError(t, b.Resolve(semi, Score{0, 2}))
+	require.NoError(t, b.Resolve(semi, Score{0, 2}, "org", time.Unix(0, 0)))
 	assert.Equal(t, "p3", semi.WinnerID)
 }
 
@@ -61,10 +64,10 @@ func TestScoreRules(t *testing.T) {
 	assert.ErrorContains(t, b.Report(semi, "p2", Score{1, 1}), "empates")
 	assert.Error(t, b.Report(semi, "p2", Score{-1, 0}))
 	assert.Error(t, b.Report(semi, "p2", Score{MaxScore + 1, 0}))
-	assert.Error(t, b.Resolve(b.Matches[2], Score{1, 0}), "la final no tiene a sus dos jugadores")
+	assert.Error(t, b.Resolve(b.Matches[2], Score{1, 0}, "org", time.Unix(0, 0)), "la final no tiene a sus dos jugadores")
 
 	league, _ := NewBracket(RoundRobin, []*Match{{ID: "r", Code: "R1-1", Slots: [2]MatchSlot{{UserID: "a"}, {UserID: "b"}}}})
-	require.NoError(t, league.Resolve(league.Matches[0], Score{1, 1}))
+	require.NoError(t, league.Resolve(league.Matches[0], Score{1, 1}, "org", time.Unix(0, 0)))
 	assert.Empty(t, league.Matches[0].WinnerID)
 	assert.True(t, league.Done())
 	assert.Empty(t, league.Champion())
@@ -80,7 +83,7 @@ func TestLoserGoesToLosersBracketAndVoidsCascade(t *testing.T) {
 	b, err := NewBracket(DoubleElimination, ms)
 	require.NoError(t, err)
 	assert.Equal(t, MatchVoid, ms[2].Status)
-	require.NoError(t, b.Resolve(ms[0], Score{1, 0}))
+	require.NoError(t, b.Resolve(ms[0], Score{1, 0}, "org", time.Unix(0, 0)))
 	// El perdedor cae a un bye del cuadro de perdedores y avanza solo a la final.
 	assert.Equal(t, MatchCompleted, ms[1].Status)
 	assert.Equal(t, [2]string{"p1", "p2"}, [2]string{ms[3].Slots[0].UserID, ms[3].Slots[1].UserID})

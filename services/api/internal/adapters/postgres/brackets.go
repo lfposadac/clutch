@@ -17,9 +17,11 @@ const matchCols = `m.id, m.code, m.stage, m.round, m.position, m.bye, m.void,
 	COALESCE(m.slot_a::text, ''), COALESCE(ua.handle::text, ''), m.slot_a_empty,
 	COALESCE(m.slot_b::text, ''), COALESCE(ub.handle::text, ''), m.slot_b_empty,
 	m.winner_to_code, m.winner_to_slot, m.loser_to_code, m.loser_to_slot,
-	m.status, m.score_a, m.score_b, COALESCE(m.winner_id::text, ''), m.report_a, m.report_b`
+	m.status, m.score_a, m.score_b, COALESCE(m.winner_id::text, ''), m.report_a, m.report_b,
+	COALESCE(m.resolved_by::text, ''), COALESCE(ur.handle::text, ''), m.resolved_at`
 
-const matchFrom = ` FROM matches m LEFT JOIN users ua ON ua.id=m.slot_a LEFT JOIN users ub ON ub.id=m.slot_b `
+const matchFrom = ` FROM matches m LEFT JOIN users ua ON ua.id=m.slot_a LEFT JOIN users ub ON ub.id=m.slot_b
+	LEFT JOIN users ur ON ur.id=m.resolved_by `
 
 func scanMatch(row pgx.Row) (*domain.Match, error) {
 	m := &domain.Match{}
@@ -28,7 +30,8 @@ func scanMatch(row pgx.Row) (*domain.Match, error) {
 	var ra, rb []int
 	err := row.Scan(&m.ID, &m.Code, &m.Stage, &m.Round, &m.Position, &m.Bye, &m.Void,
 		&m.Slots[0].UserID, &m.Slots[0].Handle, &m.Slots[0].Empty, &m.Slots[1].UserID, &m.Slots[1].Handle, &m.Slots[1].Empty,
-		&wCode, &wSlot, &lCode, &lSlot, &m.Status, &sa, &sb, &m.WinnerID, &ra, &rb)
+		&wCode, &wSlot, &lCode, &lSlot, &m.Status, &sa, &sb, &m.WinnerID, &ra, &rb,
+		&m.ResolvedBy, &m.ResolvedByHandle, &m.ResolvedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -172,8 +175,9 @@ func (r Brackets) Play(ctx context.Context, matchID string, fn func(domain.Tourn
 			}
 			sa, sb := scoreCols(m.Score)
 			batch.Queue(`UPDATE matches SET slot_a=$2, slot_b=$3, status=$4, score_a=$5, score_b=$6, winner_id=$7,
-				report_a=$8, report_b=$9, updated_at=now() WHERE id=$1`, m.ID, nullUUID(m.Slots[0].UserID), nullUUID(m.Slots[1].UserID),
-				m.Status, sa, sb, nullUUID(m.WinnerID), report(m.Reports[0]), report(m.Reports[1]))
+				report_a=$8, report_b=$9, resolved_by=$10, resolved_at=$11, updated_at=now() WHERE id=$1`, m.ID,
+				nullUUID(m.Slots[0].UserID), nullUUID(m.Slots[1].UserID), m.Status, sa, sb, nullUUID(m.WinnerID),
+				report(m.Reports[0]), report(m.Reports[1]), nullUUID(m.ResolvedBy), m.ResolvedAt)
 		}
 		finished := b.Done() && t.Status == domain.StatusInProgress
 		if finished {
@@ -182,6 +186,15 @@ func (r Brackets) Play(ctx context.Context, matchID string, fn func(domain.Tourn
 		}
 		if err := tx.SendBatch(ctx, batch).Close(); err != nil {
 			return err
+		}
+		// Una resolución nueva trae solo el ID de quien resolvió; la respuesta
+		// muestra también su alias.
+		for _, m := range matches {
+			if m.Dirty && m.ResolvedBy != "" && m.ResolvedByHandle == "" {
+				if err := tx.QueryRow(ctx, `SELECT handle FROM users WHERE id=$1`, m.ResolvedBy).Scan(&m.ResolvedByHandle); err != nil {
+					return err
+				}
+			}
 		}
 		byID := map[string]*domain.Match{}
 		for _, m := range matches {

@@ -575,6 +575,14 @@ export interface components {
             winner_id?: string;
             /** @description Quién ya reportó (A, B), sin revelar el marcador que dio */
             reported: boolean[];
+            /** @description La organización fijó el resultado (bitácora de resoluciones); null si salió de los reportes */
+            resolution: {
+                /** Format: uuid */
+                user_id?: string;
+                handle?: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
         };
         StandingRow: {
             rank: number;

@@ -3,6 +3,7 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"time"
 )
 
 type MatchStatus string
@@ -46,7 +47,11 @@ type Match struct {
 	Score             *Score
 	WinnerID          string
 	Reports           [2]*Score
-	Dirty             bool // cambió y hay que guardarlo
+	// Resolución de la organización: quién fijó el resultado y cuándo. Vacío
+	// si el resultado salió de los reportes de los jugadores.
+	ResolvedBy, ResolvedByHandle string
+	ResolvedAt                   *time.Time
+	Dirty                        bool // cambió y hay que guardarlo
 }
 
 // Bracket es el agregado de las partidas de un torneo: todas las reglas de
@@ -208,14 +213,16 @@ func (b *Bracket) Report(m *Match, userID string, s Score) error {
 	return nil
 }
 
-// Resolve: la organización fija el resultado (disputas, o cuando un jugador no reporta).
-func (b *Bracket) Resolve(m *Match, s Score) error {
+// Resolve: la organización fija el resultado (disputas, o cuando un jugador no
+// reporta). Queda registrado quién lo hizo y cuándo.
+func (b *Bracket) Resolve(m *Match, s Score, by string, at time.Time) error {
 	if err := playable(m); err != nil {
 		return err
 	}
 	if err := b.validate(s); err != nil {
 		return err
 	}
+	m.ResolvedBy, m.ResolvedAt = by, &at
 	b.decide(m, s)
 	return nil
 }
