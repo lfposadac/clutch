@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/bracket", "crates/engine-http"]
+members = ["crates/bracket", "crates/bracket-wasm", "crates/engine-http"]
 
 [workspace.package]
 edition = "2024"
