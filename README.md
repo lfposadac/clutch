@@ -4,6 +4,8 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 
 > En construcción, PR por PR. El diseño está en [docs/architecture.md](docs/architecture.md).
 
+**Demo:** <https://lfposadac.github.io/clutch/> (la cuenta ya viene escrita). Es la consola de organizadores con datos ficticios y una API que corre en tu navegador. Los brackets y las tablas los calcula el motor de Rust compilado a WebAssembly. Puedes arrancar el torneo de Rocket League, fijar resultados y resolver la disputa de la Copa Valorant.
+
 <table>
   <tr>
     <td><img src="docs/img/torneos.png" alt="Torneos de una organización, cada uno con el color y la sigla de su juego"></td>

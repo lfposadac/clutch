@@ -6,12 +6,20 @@ import { currentLang } from '../i18n/lang'
 // Sin VITE_API_URL la API vive en el mismo origen (proxy de Vite o mismo dominio).
 const baseUrl = import.meta.env.VITE_API_URL || window.location.origin
 
+// Demo pública (VITE_DEMO=true): las peticiones las responde una API en el
+// navegador con datos ficticios (src/demo). En un build normal esta rama no
+// existe: Vite reemplaza la variable y descarta el import.
+const send: (r: Request) => Promise<Response> =
+  import.meta.env.VITE_DEMO === 'true'
+    ? (r) => import('../demo/server').then((m) => m.demoFetch(r))
+    : (r) => globalThis.fetch(r)
+
 async function refresh(token: string) {
-  const res = await fetch(`${baseUrl}/v1/auth/refresh`, {
+  const res = await send(new Request(`${baseUrl}/v1/auth/refresh`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh_token: token }),
-  })
+  }))
   return res.ok ? res.json() : null
 }
 
@@ -38,13 +46,13 @@ const auth: Middleware = {
     const token = await renew(refresh)
     if (!token) return response
     copy.headers.set('Authorization', `Bearer ${token}`)
-    return fetch(copy)
+    return send(copy)
   },
 }
 
 // fetch se resuelve en cada llamada (no al crear el cliente) para que las
 // pruebas puedan reemplazarlo.
-export const api = createClient<paths>({ baseUrl, fetch: (r) => globalThis.fetch(r) })
+export const api = createClient<paths>({ baseUrl, fetch: (r) => send(r) })
 api.use(auth)
 
 export { refresh as refreshWith }

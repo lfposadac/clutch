@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router'
 import { useSignedIn } from './api/useSession'
 import { Layout } from './components/Layout'
 import { Loading } from './components/ui'
@@ -20,9 +20,13 @@ function NotFound() {
   return <p className="empty">{t('common.notFound')}</p>
 }
 
+// La demo vive en una carpeta de GitHub Pages, que no reescribe rutas: ahí
+// las rutas van después de #.
+const Router = import.meta.env.VITE_DEMO === 'true' ? HashRouter : BrowserRouter
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <Router>
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/login" element={<AuthPage mode="login" />} />
@@ -37,6 +41,6 @@ export default function App() {
           </Route>
         </Routes>
       </Suspense>
-    </BrowserRouter>
+    </Router>
   )
 }

@@ -12,7 +12,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const signedIn = useSignedIn()
-  const [form, setForm] = useState({ email: '', password: '', handle: '' })
+  const demo = import.meta.env.VITE_DEMO === 'true' && mode === 'login'
+  const [form, setForm] = useState(
+    demo ? { email: 'demo@clutch.dev', password: 'demo-clutch-2026', handle: '' } : { email: '', password: '', handle: '' },
+  )
 
   const submit = useMutation({
     mutationFn: () =>
@@ -40,6 +43,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <p className="brand">CLUTCH</p>
         <p className="muted">{t('app.tagline')}</p>
         <h1>{title}</h1>
+        {demo && <p className="demo-note">{t('demo.login')}</p>}
         <form onSubmit={onSubmit} noValidate>
           <Field label={t('auth.email')} type="email" autoComplete="email" required value={form.email}
             onChange={set('email')} error={fieldError(submit.error, 'email')} />

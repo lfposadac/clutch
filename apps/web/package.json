@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "api-types": "openapi-typescript ../../services/api/openapi.yaml -o src/api/schema.d.ts"
+    "api-types": "openapi-typescript ../../services/api/openapi.yaml -o src/api/schema.d.ts",
+    "engine": "sh scripts/build-engine.sh"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.1",

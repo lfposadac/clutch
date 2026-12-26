@@ -57,6 +57,17 @@ El contraste AA de los colores base lo verifica `src/contrast.test.ts`.
 | `/tournaments/:id` | Datos, transiciones de estado, arranque, inscritos, bracket (se refresca cada 10 s mientras se juega), disputas, tabla de la liga y campeón |
 | `/orgs/:org/webhooks` | Solo admin o dueño: registrar (el secreto se muestra una vez), borrar y ver entregas |
 
+## Demo pública
+
+`VITE_DEMO=true` compila una versión que no necesita servidor, publicada en <https://lfposadac.github.io/clutch/>:
+
+- `src/demo/server.ts` responde las rutas de `services/api/openapi.yaml` con datos en memoria (`src/demo/seed.ts`), con las mismas reglas de roles, estados e inscripciones. Una cuenta nueva no ve las organizaciones de otra.
+- Los brackets y las tablas los genera el motor real (`services/engine/crates/bracket-wasm`), compilado con `scripts/build-engine.sh`.
+- El avance de las partidas (`src/demo/bracket.ts`) traduce `internal/domain/bracket.go`; `src/demo/demo.test.ts` juega un torneo completo de doble eliminación con el motor.
+- Los webhooks se registran, pero ninguna entrega sale a internet.
+- `npm run engine` compila el motor antes de `npm test` (requiere el target `wasm32-unknown-unknown` y `wasm-bindgen-cli` 0.2.130).
+- Las rutas van después de `#`, porque GitHub Pages no reescribe rutas dentro de una carpeta. En un build normal nada de esto existe: Vite descarta el código de la demo.
+
 ## Desarrollo
 
 ```bash
