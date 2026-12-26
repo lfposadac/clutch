@@ -35,7 +35,7 @@ export function Bracket({ matches, tournamentId, canResolve }: { matches: Match[
 }
 
 export function MatchCard({ match, tournamentId, canResolve }: { match: Match; tournamentId: string; canResolve: boolean }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [open, setOpen] = useState(false)
   const name = (i: 0 | 1) => {
     const p = match.players[i]
@@ -59,6 +59,12 @@ export function MatchCard({ match, tournamentId, canResolve }: { match: Match; t
           </span>
         </div>
       ))}
+      {match.resolution && (
+        <p className="resolution">
+          {t('b.resolvedBy')} {match.resolution.handle ?? '—'} ·{' '}
+          {new Date(match.resolution.at).toLocaleString(lang === 'es' ? 'es-CO' : 'en', { dateStyle: 'short', timeStyle: 'short' })}
+        </p>
+      )}
       {canResolve && RESOLVABLE.includes(match.status) && (
         open ? (
           <ResolveForm match={match} tournamentId={tournamentId} names={[name(0), name(1)]} onDone={() => setOpen(false)} />

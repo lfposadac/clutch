@@ -179,6 +179,7 @@ export class DemoApi {
       score: m.score,
       ...(m.winnerId ? { winner_id: m.winnerId } : {}),
       reported: m.reports.map((r) => r !== null),
+      resolution: m.resolvedAt ? { user_id: m.resolvedBy, handle: this.handleOf(m.resolvedBy), at: m.resolvedAt } : null,
     }
   }
 
@@ -232,9 +233,9 @@ export class DemoApi {
   }
 
   /** Resultado fijado por la organización; también lo usa la semilla. */
-  resolve(matchId: string, s: Score) {
+  resolve(matchId: string, s: Score, by: string) {
     const { t, b, m } = this.findMatch(matchId)
-    b.resolve(m, s)
+    b.resolve(m, s, by, new Date().toISOString())
     this.afterPlay(t, b)
     return m
   }
@@ -456,7 +457,7 @@ export class DemoApi {
     if (is('POST', '/v1/matches/:id/resolve')) {
       const { t } = this.findMatch(at(2))
       this.org(t.org_id, u, 'staff')
-      const m = this.resolve(at(2), await body<Score>())
+      const m = this.resolve(at(2), await body<Score>(), u.id)
       return json(200, this.matchOut(m))
     }
 

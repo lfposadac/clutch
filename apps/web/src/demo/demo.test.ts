@@ -85,7 +85,9 @@ describe('la API de la demo', () => {
     const tie = await call<{ errors: { field: string }[] }>('POST', `/v1/matches/${disputed.id}/resolve`, { score_a: 1, score_b: 1 })
     expect(tie.status).toBe(400)
     expect(tie.data.errors[0]!.field).toBe('score')
-    expect((await call('POST', `/v1/matches/${disputed.id}/resolve`, { score_a: 2, score_b: 1 })).status).toBe(200)
+    const resolved = await call<{ resolution: { handle: string } | null }>('POST', `/v1/matches/${disputed.id}/resolve`, { score_a: 2, score_b: 1 })
+    expect(resolved.status).toBe(200)
+    expect(resolved.data.resolution?.handle).toBe('demo_org')
 
     // En Copa Caribe la cuenta demo es staff: no administra webhooks.
     expect((await call('GET', `/v1/orgs/${caribe.id}/webhooks`)).status).toBe(403)

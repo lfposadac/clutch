@@ -2,6 +2,7 @@
 // tipo Messages lo exige al compilar.
 export const es = {
   'app.tagline': 'Torneos de esports sin hojas de cálculo',
+  'b.resolvedBy': 'Resultado fijado por',
   'demo.login': 'Demo con datos ficticios: la cuenta ya está escrita. Todo corre en tu navegador y se borra al cerrarlo.',
   'demo.banner': 'Demo: datos ficticios en tu navegador. Los brackets los arma el motor real de Clutch en WebAssembly; los webhooks no salen a internet.',
   'nav.skip': 'Saltar al contenido',

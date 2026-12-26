@@ -65,7 +65,7 @@ export function seed(db: Store, api: DemoApi) {
   )
   api.start(valorant, false)
   const vb = db.brackets.get(valorant.id)!.bracket
-  for (const m of vb.matches.filter((x) => x.round === 1)) api.resolve(m.id, { score_a: 2, score_b: m.position % 2 })
+  for (const m of vb.matches.filter((x) => x.round === 1)) api.resolve(m.id, { score_a: 2, score_b: m.position % 2 }, demo.id)
   const [semi1, semi2] = vb.matches.filter((x) => x.round === 2)
   // Una semifinal con los dos reportes de acuerdo; la otra, en disputa.
   api.report(semi2!.id, semi2!.slots[0].userId, { score_a: 2, score_b: 0 })
@@ -85,7 +85,7 @@ export function seed(db: Store, api: DemoApi) {
   const scores = [
     [3, 1], [2, 2], [0, 1], [4, 2], [1, 1], [2, 0], [1, 3], [2, 1],
   ]
-  fb.matches.slice(0, scores.length).forEach((m, i) => api.resolve(m.id, { score_a: scores[i]![0]!, score_b: scores[i]![1]! }))
+  fb.matches.slice(0, scores.length).forEach((m, i) => api.resolve(m.id, { score_a: scores[i]![0]!, score_b: scores[i]![1]! }, demo.id))
 
   // Check-in abierto: se puede arrancar desde la demo (el motor arma el bracket).
   tournament(
@@ -108,6 +108,6 @@ export function seed(db: Store, api: DemoApi) {
   )
   api.start(cs, false)
   const cb = db.brackets.get(cs.id)!.bracket
-  for (const m of [...cb.matches]) if (m.status === 'ready') api.resolve(m.id, { score_a: 16, score_b: 12 })
-  for (const m of [...cb.matches]) if (m.status === 'ready') api.resolve(m.id, { score_a: 13, score_b: 16 })
+  for (const m of [...cb.matches]) if (m.status === 'ready') api.resolve(m.id, { score_a: 16, score_b: 12 }, demo.id)
+  for (const m of [...cb.matches]) if (m.status === 'ready') api.resolve(m.id, { score_a: 13, score_b: 16 }, demo.id)
 }

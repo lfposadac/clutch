@@ -32,6 +32,9 @@ export interface DemoMatch {
   score: Score | null
   winnerId: string
   reports: [Score | null, Score | null]
+  /** Quién de la organización fijó el resultado, y cuándo. */
+  resolvedBy: string
+  resolvedAt: string | null
 }
 
 export class RuleError extends Error {}
@@ -122,9 +125,11 @@ export class Bracket {
     else m.status = 'disputed'
   }
 
-  resolve(m: DemoMatch, s: Score) {
+  resolve(m: DemoMatch, s: Score, by: string, at: string) {
     Bracket.playable(m)
     this.validate(s)
+    m.resolvedBy = by
+    m.resolvedAt = at
     this.decide(m, s)
   }
 
@@ -164,5 +169,7 @@ export function fromEngine(
     score: null,
     winnerId: '',
     reports: [null, null],
+    resolvedBy: '',
+    resolvedAt: null,
   }))
 }
