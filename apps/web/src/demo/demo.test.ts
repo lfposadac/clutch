@@ -29,7 +29,7 @@ type M = { id: string; status: string; players: { user_id?: string; handle?: str
 
 describe('la API de la demo', () => {
   it('entra con la cuenta demo y rechaza otra contraseña', async () => {
-    expect((await call('POST', '/v1/auth/login', { email: DEMO_EMAIL, password: 'otra-clave-123' }, '')).status).toBe(401)
+    expect((await call('POST', '/v1/auth/login', { email: DEMO_EMAIL, password: 'no-es-esta' }, '')).status).toBe(401)
     const s = await call<{ access_token: string }>('POST', '/v1/auth/login', { email: DEMO_EMAIL, password: DEMO_PASSWORD }, '')
     expect(s.status).toBe(200)
     token = s.data.access_token
