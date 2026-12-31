@@ -5,6 +5,7 @@ export const en: Messages = {
   'b.resolvedBy': 'Result set by',
   'demo.login': 'Demo with made-up data: the account is already filled in. Everything runs in your browser and is wiped when you close it.',
   'demo.banner': "Demo: made-up data in your browser. Brackets come from Clutch's real engine in WebAssembly; webhooks never leave for the internet.",
+  'demo.playerApp': 'See the player app',
   'nav.skip': 'Skip to content',
   'nav.main': 'Main',
   'nav.orgs': 'Organizations',

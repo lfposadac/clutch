@@ -347,5 +347,9 @@
   "standingsLegend": "PJ jugadas, G ganadas, E empatadas, P perdidas, Pts puntos, Dif diferencia",
   "@standingsLegend": {
     "description": "standingsLegend"
+  },
+  "demoNotice": "Demo con datos ficticios: la API corre dentro de la app y nada sale a la red. La cuenta ya viene escrita.",
+  "@demoNotice": {
+    "description": "demoNotice"
   }
 }

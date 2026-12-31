@@ -31,3 +31,4 @@ apps/mobile/.flutter-plugins*
 
 # Motor compilado para la demo (scripts/build-engine.sh)
 apps/web/src/demo/wasm/
+dist-demo/

@@ -159,3 +159,5 @@ jobs:
       - run: flutter test
       - run: flutter build apk --release --dart-define=API_URL=https://api.clutch.example
       - run: flutter build web --release --dart-define=API_URL=https://api.clutch.example
+      - name: build de la demo (API en la app)
+        run: flutter build web --release --dart-define=DEMO=true --base-href /clutch/app/ --no-web-resources-cdn

@@ -4,10 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/api_client.dart';
 import 'core/token_store.dart';
+import 'demo/demo_api.dart';
 import 'models/session.dart';
 
 /// URL de la API: --dart-define=API_URL=https://... al compilar.
 const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8080');
+
+/// Demo pública (--dart-define=DEMO=true): la API corre dentro de la app con
+/// datos ficticios y nada sale a la red.
+const demoMode = bool.fromEnvironment('DEMO');
 
 /// En una compilación de producción la API debe ir por https.
 Uri apiBaseUri() {
@@ -30,8 +35,9 @@ class LocaleNotifier extends Notifier<Locale?> {
 
 final apiProvider = Provider<ApiClient>((ref) {
   final client = ApiClient(
-    baseUri: apiBaseUri(),
-    store: SecureRefreshStore(),
+    baseUri: demoMode ? Uri.parse('https://demo.clutch.invalid') : apiBaseUri(),
+    store: demoMode ? MemoryRefreshStore() : SecureRefreshStore(),
+    httpClient: demoMode ? DemoApi().client : null,
     language: () => ref.read(localeProvider)?.languageCode ?? PlatformDispatcher.instance.locale.languageCode,
   );
   return client;

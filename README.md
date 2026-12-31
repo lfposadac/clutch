@@ -4,7 +4,10 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 
 > En construcción, PR por PR. El diseño está en [docs/architecture.md](docs/architecture.md).
 
-**Demo:** <https://lfposadac.github.io/clutch/> (la cuenta ya viene escrita). Es la consola de organizadores con datos ficticios y una API que corre en tu navegador. Los brackets y las tablas los calcula el motor de Rust compilado a WebAssembly. Puedes arrancar el torneo de Rocket League, fijar resultados y resolver la disputa de la Copa Valorant.
+**Demos** (la cuenta ya viene escrita; datos ficticios y una API que corre en tu navegador):
+
+- Consola de organizadores: <https://lfposadac.github.io/clutch/>. Los brackets y las tablas los calcula el motor de Rust compilado a WebAssembly. Puedes arrancar el torneo de Rocket League, fijar resultados y resolver la disputa de la Copa Valorant.
+- App de jugadores (Flutter web): <https://lfposadac.github.io/clutch/app/>. Reporta tu semifinal de la Copa Valorant, haz check-in en Rocket League o inscríbete en Street Fighter 6.
 
 <table>
   <tr>
@@ -18,7 +21,7 @@ Plataforma de torneos de esports amateur para Latinoamérica: inscripciones, che
 | Motor de brackets (`services/engine`) | Rust | Listo: librería y servicio HTTP con Swagger UI en `/docs` |
 | API (`services/api`) | Go | Cuentas, organizaciones con roles, torneos, inscripciones con check-in, brackets, reporte de resultados, disputas y webhooks firmados; Swagger UI en `/docs` |
 | Consola de organizadores (`apps/web`) | React + TypeScript | Organizaciones, torneos, inscritos, arranque, bracket en vivo, disputas, liga y webhooks; tipos generados desde el contrato |
-| App de jugadores (`apps/mobile`) | Flutter | Cuenta y sesión segura; torneos y partidas en camino |
+| App de jugadores (`apps/mobile`) | Flutter | Cuenta y sesión segura, torneos con inscripción y check-in, partidas con reporte de resultado y tabla de la liga |
 
 ## Probar el motor
 

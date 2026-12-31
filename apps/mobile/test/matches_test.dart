@@ -40,6 +40,11 @@ void main() {
   testWidgets('reports the score in A-B order and waits for the opponent', (tester) async {
     final api = await openMatches(tester);
     expect(find.text('Tu partida'), findsOneWidget);
+    expect(
+      find.text('Llave de ganadores · Ronda 1'),
+      findsOneWidget,
+      reason: 'un encabezado por ronda, no por partida',
+    );
     expect(find.text('zed  2 – 1  kai'), findsOneWidget);
     expect(find.byKey(const Key('match-m3')), findsNothing, reason: 'los byes no se muestran');
 

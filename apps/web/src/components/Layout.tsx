@@ -40,7 +40,11 @@ export function Layout() {
           </button>
         </div>
       </header>
-      {import.meta.env.VITE_DEMO === 'true' && <p className="demo-banner">{t('demo.banner')}</p>}
+      {import.meta.env.VITE_DEMO === 'true' && (
+        <p className="demo-banner">
+          {t('demo.banner')} <a href={`${import.meta.env.BASE_URL}app/`}>{t('demo.playerApp')}</a>
+        </p>
+      )}
       <main id="main" tabIndex={-1}>
         <Suspense fallback={<Loading />}>
           <Outlet />

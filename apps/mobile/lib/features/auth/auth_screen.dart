@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/problem.dart';
+import '../../demo/demo_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../theme.dart';
@@ -18,9 +19,10 @@ class AuthScreen extends ConsumerStatefulWidget {
 
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _form = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  // En la demo la cuenta ya viene escrita, como en la consola web.
+  final _email = TextEditingController(text: demoMode ? DemoApi.email : null);
   final _handle = TextEditingController();
-  final _password = TextEditingController();
+  final _password = TextEditingController(text: demoMode ? DemoApi.password : null);
   bool _busy = false;
   ApiException? _error;
 
@@ -80,6 +82,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(t.appTagline, style: const TextStyle(color: Palette.muted)),
+                    if (demoMode) ...[
+                      const SizedBox(height: 16),
+                      Text(t.demoNotice, style: const TextStyle(color: Palette.muted, fontSize: 13)),
+                    ],
                     const SizedBox(height: 32),
                     Text(title, style: Theme.of(context).textTheme.headlineMedium),
                     const SizedBox(height: 24),

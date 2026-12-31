@@ -53,7 +53,6 @@ class MatchesScreen extends ConsumerWidget {
       data: (items) {
         final visible = items.where((m) => !m.bye && m.status != 'void').toList();
         final mine = visible.where((m) => m.sideOf(myId) != null && m.status != 'completed').toList();
-        String? last;
         return RefreshIndicator(
           onRefresh: () => ref.refresh(matchesProvider(id).future),
           child: ListView(
@@ -65,21 +64,16 @@ class MatchesScreen extends ConsumerWidget {
                 for (final m in mine) _MatchCard(match: m, myId: myId, tournamentId: id, highlight: true),
                 const SizedBox(height: 16),
               ],
-              for (final m in visible) ...[
-                if ('${m.stage}/${m.round}' != last) ...[
-                  Builder(
-                    builder: (_) {
-                      last = '${m.stage}/${m.round}';
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 12, bottom: 4),
-                        child: Text(
-                          '${stageName(t, m.stage)} · ${t.roundN(m.round)}',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                      );
-                    },
+              for (final (i, m) in visible.indexed) ...[
+                // Un encabezado por cada llave y ronda (las partidas vienen en orden de juego).
+                if (i == 0 || '${visible[i - 1].stage}/${visible[i - 1].round}' != '${m.stage}/${m.round}')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 4),
+                    child: Text(
+                      '${stageName(t, m.stage)} · ${t.roundN(m.round)}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
                   ),
-                ],
                 _MatchCard(match: m, myId: myId, tournamentId: id),
               ],
             ],

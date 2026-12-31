@@ -79,5 +79,6 @@
   "col_losses": "L",
   "col_points": "Pts",
   "col_diff": "Diff",
-  "standingsLegend": "P played, W won, D drawn, L lost, Pts points, Diff score difference"
+  "standingsLegend": "P played, W won, D drawn, L lost, Pts points, Diff score difference",
+  "demoNotice": "Demo with fictitious data: the API runs inside the app and nothing goes out to the network. The account is already filled in."
 }
